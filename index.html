@@ -1,0 +1,3060 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Spatial Compatibility Lab | 空間相容性互動實驗室</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- QRCode.js CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- Google Fonts: Inter & Noto Sans TC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '"Noto Sans TC"', 'system-ui', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Mobile Touch-First Optimization */
+    * {
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Inter', 'Noto Sans TC', system-ui, -apple-system, sans-serif;
+      user-select: none;
+      -webkit-user-select: none;
+      overscroll-behavior: none;
+    }
+
+    input, textarea, select {
+      user-select: auto;
+      -webkit-user-select: auto;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px); }
+      40% { transform: translateX(8px); }
+      60% { transform: translateX(-6px); }
+      80% { transform: translateX(6px); }
+    }
+    .animate-shake {
+      animation: shake 0.3s cubic-bezier(.36,.07,.19,.97) both;
+    }
+
+    @keyframes flamePulse {
+      0%, 100% { transform: scale(1); opacity: 0.96; }
+      50% { transform: scale(1.1); opacity: 1; }
+    }
+    .animate-flame {
+      animation: flamePulse 0.36s ease-in-out infinite;
+    }
+
+    @keyframes simmerPulse {
+      0%, 100% { opacity: 0.42; transform: scale(0.95); }
+      50% { opacity: 0.68; transform: scale(1.02); }
+    }
+    .animate-simmer {
+      animation: simmerPulse 1.3s ease-in-out infinite;
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.55); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop {
+      animation: popIn 0.11s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+    }
+
+    .stove-knob {
+      transition: transform 0.07s ease, border-color 0.12s ease, background-color 0.12s ease;
+    }
+    .stove-knob:active, .stove-knob.pressed {
+      transform: scale(0.91);
+    }
+
+    .response-pad {
+      transition: transform 0.07s ease, box-shadow 0.1s ease;
+    }
+    .response-pad:active, .response-pad.pressed {
+      transform: translateY(3px) scale(0.96);
+    }
+
+    #qr-code-box img, #qr-code-box canvas {
+      margin: 0 auto;
+      border-radius: 0.5rem;
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col selection:bg-indigo-500/40">
+
+  <!-- ==================== GLOBAL HEADER ==================== -->
+  <header class="bg-slate-900/90 backdrop-blur-md border-b border-slate-800 sticky top-0 z-40">
+    <div class="max-w-7xl mx-auto px-3 sm:px-5 py-2.5 flex items-center justify-between gap-2">
+      <!-- Brand / Home Button -->
+      <button id="btn-home-logo" class="flex items-center gap-2.5 text-left group">
+        <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 group-hover:from-indigo-400 group-hover:to-violet-500 text-white flex items-center justify-center shadow-lg shadow-indigo-500/20 shrink-0 transition">
+          <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <rect x="2.5" y="4" width="5" height="6" rx="1.2"></rect>
+            <rect x="9.5" y="4" width="5" height="6" rx="1.2" class="fill-amber-400 stroke-amber-300"></rect>
+            <rect x="16.5" y="4" width="5" height="6" rx="1.2"></rect>
+            <rect x="2.5" y="13" width="5" height="6" rx="1.2"></rect>
+            <rect x="9.5" y="13" width="5" height="6" rx="1.2"></rect>
+            <rect x="16.5" y="13" width="5" height="6" rx="1.2"></rect>
+          </svg>
+        </div>
+        <div>
+          <h1 id="app-title" class="text-sm sm:text-base font-extrabold tracking-tight text-white leading-tight">
+            空間相容性互動實驗室
+          </h1>
+          <p id="app-subtitle" class="text-[11px] sm:text-xs text-slate-400 font-medium hidden sm:block">
+            Human Factors Engineering • Advanced Lab
+          </p>
+        </div>
+      </button>
+
+      <!-- Right Controls: Room Pill + Bilingual Toggle -->
+      <div class="flex items-center gap-2">
+        <div id="header-room-pill" class="hidden items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-indigo-500/15 border border-indigo-400/30 text-indigo-300 text-xs font-extrabold">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span id="header-room-text">ROOM</span>
+        </div>
+
+        <button id="lang-toggle"
+          class="px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl border border-slate-700 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold transition flex items-center gap-1.5 shrink-0">
+          <svg class="w-4 h-4 text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129" />
+          </svg>
+          <span>繁中 / EN</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN CONTAINER ==================== -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-5 py-4 sm:py-6 flex flex-col">
+
+    <!-- ============================================================
+         VIEW 1: LANDING / ROLE SELECTION
+    ============================================================= -->
+    <section id="view-landing" class="flex-1 flex flex-col justify-center max-w-3xl mx-auto w-full py-4">
+      <div class="text-center mb-8">
+        <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-500/15 border border-indigo-400/30 text-indigo-300 text-xs font-bold mb-3">
+          <span>🧪</span>
+          <span data-i18n="landingBadge">人因工程課堂即時互動系統 • 進階版</span>
+        </div>
+        <h2 data-i18n="landingTitle" class="text-2xl sm:text-4xl font-black text-white tracking-tight mb-2.5">
+          空間相容性互動實驗室
+        </h2>
+        <p data-i18n="landingDesc" class="text-sm sm:text-base text-slate-400 max-w-xl mx-auto">
+          體驗「六口商用爐空間對應（含干擾火源）」與「多重干擾賽門效應」，即時投影全班排行榜、分組戰力與單題作答時間分佈圖。
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
+        <!-- Student Entry Card -->
+        <button id="btn-role-student"
+          class="group text-left bg-slate-900 hover:bg-slate-800/90 rounded-3xl border border-slate-800 hover:border-indigo-500/60 p-6 sm:p-7 shadow-xl transition flex flex-col justify-between">
+          <div>
+            <div class="w-14 h-14 rounded-2xl bg-indigo-500/20 border border-indigo-400/30 text-indigo-300 flex items-center justify-center text-3xl mb-4 group-hover:scale-105 transition">
+              📱
+            </div>
+            <h3 data-i18n="roleStudentTitle" class="text-xl font-black text-white mb-2">
+              學生加入 (Student Join)
+            </h3>
+            <p data-i18n="roleStudentDesc" class="text-sm text-slate-400 leading-relaxed mb-5">
+              掃描 QR Code 或輸入 4 碼房間代碼並選擇組別，立即在手機上進行零延遲觸控挑戰；也支援單機練習。
+            </p>
+          </div>
+          <div class="inline-flex items-center gap-1.5 text-sm font-extrabold text-indigo-400 group-hover:translate-x-1 transition">
+            <span data-i18n="enterStudent">進入學生端</span> →
+          </div>
+        </button>
+
+        <!-- Teacher Entry Card -->
+        <button id="btn-role-teacher"
+          class="group text-left bg-slate-900 hover:bg-slate-800/90 rounded-3xl border border-slate-800 hover:border-teal-500/60 p-6 sm:p-7 shadow-xl transition flex flex-col justify-between">
+          <div>
+            <div class="w-14 h-14 rounded-2xl bg-teal-500/20 border border-teal-400/30 text-teal-300 flex items-center justify-center text-3xl mb-4 group-hover:scale-105 transition">
+              👨‍🏫
+            </div>
+            <h3 data-i18n="roleTeacherTitle" class="text-xl font-black text-white mb-2">
+              教師投影儀表板 (Teacher)
+            </h3>
+            <p data-i18n="roleTeacherDesc" class="text-sm text-slate-400 leading-relaxed mb-5">
+              建立課堂房間與 QR Code，即時投影個人／分組排行榜、單題 RT 分佈直方圖、逐題散點趨勢圖與 CSV 匯出。
+            </p>
+          </div>
+          <div class="inline-flex items-center gap-1.5 text-sm font-extrabold text-teal-400 group-hover:translate-x-1 transition">
+            <span data-i18n="enterTeacher">開啟教師儀表板</span> →
+          </div>
+        </button>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         VIEW 2: STUDENT JOIN SCREEN
+    ============================================================= -->
+    <section id="view-student-join" class="hidden flex-1 flex flex-col justify-center max-w-md mx-auto w-full">
+      <div class="bg-slate-900 rounded-3xl border border-slate-800 shadow-2xl p-6 sm:p-7">
+        <div class="flex items-center justify-between mb-4">
+          <button id="btn-back-from-join" class="text-xs font-bold text-slate-400 hover:text-indigo-400 flex items-center gap-1">
+            ← <span data-i18n="backHome">返回首頁</span>
+          </button>
+          <span class="px-2.5 py-1 rounded-full bg-indigo-500/20 text-indigo-300 text-xs font-bold" data-i18n="studentModeBadge">📱 學生端</span>
+        </div>
+
+        <h2 data-i18n="joinTitle" class="text-2xl font-black text-white mb-1">加入課堂實驗</h2>
+        <p data-i18n="joinSub" class="text-xs sm:text-sm text-slate-400 mb-5">請輸入投影幕上的 4 碼房間代碼並選擇組別</p>
+
+        <!-- Room Code Input -->
+        <div class="mb-4">
+          <label class="block text-xs font-bold text-slate-300 mb-1.5" data-i18n="roomCodeLabel">房間代碼 (4 碼)</label>
+          <input id="input-room-code" type="text" maxlength="4" placeholder="A7K2"
+            class="w-full px-4 py-3 rounded-2xl border-2 border-slate-700 focus:border-indigo-500 focus:outline-none text-center text-2xl font-black tracking-[0.35em] uppercase text-white bg-slate-950 transition" />
+          <div id="join-room-status" class="text-xs font-semibold text-slate-400 mt-1.5 text-center min-h-[1rem]"></div>
+        </div>
+
+        <!-- Group Selector -->
+        <div class="mb-4">
+          <label class="block text-xs font-bold text-slate-300 mb-1.5" data-i18n="selectGroupLabel">選擇組別 (Group)</label>
+          <div id="student-group-grid" class="grid grid-cols-3 gap-2"></div>
+        </div>
+
+        <!-- Optional Nickname -->
+        <div class="mb-6">
+          <label class="block text-xs font-bold text-slate-300 mb-1.5" data-i18n="nicknameLabel">暱稱或座號 (排行榜顯示用)</label>
+          <input id="input-nickname" type="text" maxlength="16" placeholder="例如：王小明 / 12號"
+            class="w-full px-4 py-2.5 rounded-xl border border-slate-700 focus:border-indigo-500 focus:outline-none text-sm font-semibold text-white bg-slate-950 transition" />
+        </div>
+
+        <!-- Join Button -->
+        <button id="btn-student-enter"
+          class="w-full py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold text-base shadow-lg shadow-indigo-500/25 transition active:scale-95 mb-3">
+          <span data-i18n="joinRoomBtn">加入房間開始挑戰</span> →
+        </button>
+
+        <!-- Solo Practice Button -->
+        <button id="btn-student-solo"
+          class="w-full py-3 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-sm transition active:scale-95">
+          🎯 <span data-i18n="soloModeBtn">單機練習 (Solo Mode，不需房間代碼)</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         VIEW 3: STUDENT GAMEPLAY & RESULTS
+    ============================================================= -->
+    <section id="view-student-game" class="hidden flex-1 flex flex-col max-w-xl mx-auto w-full">
+
+      <!-- Mode Switcher Bar -->
+      <div id="student-mode-tabs" class="grid grid-cols-2 gap-2 p-1 bg-slate-900 border border-slate-800 rounded-2xl mb-3">
+        <button id="tab-stove"
+          class="py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 bg-indigo-600 text-white shadow-sm">
+          <span>🔥</span>
+          <span data-i18n="tabStove">六口爐危機 (36題)</span>
+        </button>
+        <button id="tab-simon"
+          class="py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 text-slate-400 hover:text-white">
+          <span>⚡</span>
+          <span data-i18n="tabSimon">多重賽門效應 (32題)</span>
+        </button>
+      </div>
+
+      <!-- ---------- GAME 1: 6-BURNER STOVE-TOP MAPPING ---------- -->
+      <div id="panel-stove" class="flex-1 flex flex-col">
+        <!-- Intro -->
+        <div id="stove-intro" class="bg-slate-900 rounded-3xl border border-slate-800 shadow-xl p-5 sm:p-7 text-center my-auto">
+          <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-400/30 text-amber-300 text-xs font-bold mb-3">
+            🔥 <span data-i18n="stoveBadge">進階實驗：2×3 六口商用爐 + 干擾火源</span>
+          </div>
+          <h2 data-i18n="stoveTitle" class="text-xl sm:text-2xl font-black text-white mb-2">
+            瓦斯爐危機：六口爐進階挑戰
+          </h2>
+          <p data-i18n="stoveDesc" class="text-xs sm:text-sm text-slate-300 leading-relaxed mb-4">
+            當爐口出現<strong class="text-rose-400">劇烈紅橘色滾沸警報</strong>時，立刻點擊對應旋鈕關火！請<strong>忽略暗黃色小火干擾</strong>。兩階段各 18 題（共 36 題）。
+          </p>
+          <div class="grid grid-cols-2 gap-2.5 mb-5 text-left">
+            <div class="p-3 rounded-2xl bg-slate-950 border border-slate-800">
+              <div class="text-[11px] font-bold text-amber-400" data-i18n="stage1Label">階段一 (18 題)</div>
+              <div class="text-xs sm:text-sm font-extrabold text-white" data-i18n="stage1Title">低相容性 (6 旋鈕線性亂序)</div>
+            </div>
+            <div class="p-3 rounded-2xl bg-indigo-950/50 border border-indigo-500/30">
+              <div class="text-[11px] font-bold text-indigo-400" data-i18n="stage2Label">階段二 (18 題)</div>
+              <div class="text-xs sm:text-sm font-extrabold text-white" data-i18n="stage2Title">高相容性 (2×3 空間對應)</div>
+            </div>
+          </div>
+          <button id="btn-start-stove"
+            class="w-full py-4 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold text-base shadow-lg shadow-indigo-500/25 transition active:scale-95">
+            <span data-i18n="startExp">開始挑戰 (Start)</span> →
+          </button>
+        </div>
+
+        <!-- Stage 1 -> Stage 2 Transition -->
+        <div id="stove-transition" class="hidden bg-slate-900 rounded-3xl border border-slate-800 shadow-xl p-6 text-center my-auto">
+          <div class="w-12 h-12 rounded-2xl bg-teal-500/20 text-teal-300 flex items-center justify-center mx-auto mb-3 text-2xl font-black">✓</div>
+          <h3 data-i18n="stage1DoneTitle" class="text-xl font-black text-white mb-1">階段一完成！(18 / 36)</h3>
+          <p id="stove-stage1-summary" class="text-sm font-bold text-slate-300 mb-4"></p>
+          <div class="p-3.5 rounded-2xl bg-indigo-500/15 border border-indigo-400/30 text-left mb-5">
+            <div class="text-xs font-bold text-indigo-300 mb-0.5" data-i18n="nextUp">接下來 • Next Up</div>
+            <div class="font-extrabold text-white text-sm mb-1" data-i18n="stage2Title">高相容性 (2×3 空間對應)</div>
+            <p class="text-xs text-slate-300" data-i18n="stage2ReadyDesc">旋鈕已重新排列成與六口爐完全一致的 2×3 陣列，準備好感受直覺加速的瞬間了嗎？</p>
+          </div>
+          <button id="btn-start-stove-stage2"
+            class="w-full py-4 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold text-base shadow-lg shadow-indigo-500/25 transition active:scale-95">
+            <span data-i18n="startStage2">開始階段二 (後 18 題)</span> →
+          </button>
+        </div>
+
+        <!-- Active Gameplay (Compact, zero-scroll mobile layout) -->
+        <div id="stove-play" class="hidden flex-1 flex flex-col justify-between gap-2.5">
+          <!-- Compact Status Bar -->
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-1.5">
+              <div class="flex items-center gap-2">
+                <span id="stove-stage-pill" class="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300">Stage 1</span>
+                <span id="stove-trial-counter" class="text-xs font-extrabold text-slate-300">1 / 18</span>
+              </div>
+              <div id="stove-feedback" class="h-6 px-2.5 rounded-full text-xs font-bold flex items-center opacity-0 transition-opacity">--</div>
+            </div>
+            <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+              <div id="stove-progress" class="h-full bg-indigo-500 transition-all duration-150" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <!-- Top Half: 2x3 Commercial Stovetop -->
+          <div class="bg-slate-900 rounded-3xl p-3.5 sm:p-5 shadow-2xl border-2 border-slate-700 relative">
+            <div class="flex items-center justify-between text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2 px-1">
+              <span data-i18n="stoveTopHint">🔴 滾沸目標 = 點擊</span>
+              <span data-i18n="stoveDecoyHint">🟡 暗黃微火 = 忽略</span>
+            </div>
+            <div id="burner-grid" class="grid grid-cols-3 gap-2.5 sm:gap-4 max-w-[360px] mx-auto">
+              <!-- 6 Burners injected by JS -->
+            </div>
+          </div>
+
+          <!-- Bottom Half: 6 Touch-Friendly Control Knobs -->
+          <div class="bg-slate-900 rounded-3xl border border-slate-800 p-3 sm:p-4">
+            <div class="text-center text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2.5" data-i18n="stovePanelLabel">
+              點擊對應旋鈕關火
+            </div>
+            <!-- Stage 1: 6 Linear Knobs in a single row -->
+            <div id="knobs-linear" class="grid grid-cols-6 gap-1.5 sm:gap-2"></div>
+            <!-- Stage 2: 2x3 Spatial Knobs -->
+            <div id="knobs-spatial" class="hidden grid grid-cols-3 gap-2.5 sm:gap-3 max-w-[340px] mx-auto"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ---------- GAME 2: MULTI-CUE SIMON EFFECT (32 TRIALS) ---------- -->
+      <div id="panel-simon" class="hidden flex-1 flex flex-col">
+        <!-- Intro -->
+        <div id="simon-intro" class="bg-slate-900 rounded-3xl border border-slate-800 shadow-xl p-5 sm:p-7 text-center my-auto">
+          <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-500/15 border border-indigo-400/30 text-indigo-300 text-xs font-bold mb-3">
+            ⚡ <span data-i18n="simonBadge">進階實驗：雙屬性規則 + 箭頭方向干擾 (32 題)</span>
+          </div>
+          <h2 data-i18n="simonTitle" class="text-xl sm:text-2xl font-black text-white mb-2">
+            賽門效應：多重干擾進階挑戰
+          </h2>
+          <p data-i18n="simonDesc" class="text-xs sm:text-sm text-slate-300 leading-relaxed mb-4">
+            請<strong>只看圖形與色系</strong>做出反應，完全忽略它出現的「左／中／右位置」以及圖形內部的「干擾箭頭 ← →」！
+          </p>
+          <div class="grid grid-cols-2 gap-3 mb-5">
+            <div class="p-3.5 rounded-2xl bg-sky-950/50 border border-sky-500/30 flex flex-col items-center">
+              <div class="flex items-center gap-2 mb-2">
+                <div class="w-8 h-8 rounded-full bg-blue-500 shadow"></div>
+                <div class="w-8 h-8 rounded-lg bg-cyan-400 shadow"></div>
+              </div>
+              <div class="text-xs sm:text-sm font-extrabold text-sky-300" data-i18n="ruleBlue">冷色：藍圓 / 青方</div>
+              <div class="text-[11px] font-bold text-slate-300 mt-0.5" data-i18n="ruleLeft">點「左鍵」 (A / ←)</div>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-rose-950/50 border border-rose-500/30 flex flex-col items-center">
+              <div class="flex items-center gap-2 mb-2">
+                <svg class="w-8 h-8" viewBox="0 0 36 36"><polygon points="18,3 34,32 2,32" fill="#f97316"/></svg>
+                <svg class="w-8 h-8" viewBox="0 0 36 36"><polygon points="18,2 34,18 18,34 2,18" fill="#ef4444"/></svg>
+              </div>
+              <div class="text-xs sm:text-sm font-extrabold text-rose-300" data-i18n="ruleOrange">暖色：橘三角 / 紅菱形</div>
+              <div class="text-[11px] font-bold text-slate-300 mt-0.5" data-i18n="ruleRight">點「右鍵」 (L / →)</div>
+            </div>
+          </div>
+          <button id="btn-start-simon"
+            class="w-full py-4 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold text-base shadow-lg shadow-indigo-500/25 transition active:scale-95">
+            <span data-i18n="startExp">開始挑戰 (Start)</span> →
+          </button>
+        </div>
+
+        <!-- Active Gameplay -->
+        <div id="simon-play" class="hidden flex-1 flex flex-col justify-between gap-2.5">
+          <!-- Status Bar -->
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-1.5">
+              <div class="flex items-center gap-2">
+                <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-500/20 text-indigo-300">Multi-Cue Simon</span>
+                <span id="simon-trial-counter" class="text-xs font-extrabold text-slate-300">1 / 32</span>
+              </div>
+              <div id="simon-feedback" class="h-6 px-2.5 rounded-full text-xs font-bold flex items-center opacity-0 transition-opacity">--</div>
+            </div>
+            <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+              <div id="simon-progress" class="h-full bg-indigo-500 transition-all duration-150" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <!-- Rule Reminder Bar -->
+          <div class="flex items-center justify-center gap-3 py-1.5 px-3 rounded-xl bg-slate-900 border border-slate-800 text-[11px] sm:text-xs font-bold text-slate-300">
+            <span class="text-sky-400" data-i18n="miniLeft">● ■ 冷色 = 左</span>
+            <span class="text-slate-600">|</span>
+            <span class="text-rose-400" data-i18n="miniRight">▲ ◆ 暖色 = 右</span>
+          </div>
+
+          <!-- Upper Half: 3-Zone Stimulus Stage (Left / Center / Right) -->
+          <div id="simon-stage" class="flex-1 min-h-[210px] sm:min-h-[250px] bg-slate-900 rounded-3xl border-2 border-slate-800 shadow-inner grid grid-cols-3 items-center relative overflow-hidden">
+            <div id="simon-zone-left" class="flex items-center justify-center h-full"></div>
+            <div id="simon-zone-center" class="flex items-center justify-center h-full relative">
+              <span id="simon-fixation" class="text-4xl font-light text-slate-700 select-none">+</span>
+            </div>
+            <div id="simon-zone-right" class="flex items-center justify-center h-full"></div>
+          </div>
+
+          <!-- Bottom Half: Huge Ergonomic Thumb Pads -->
+          <div class="grid grid-cols-2 gap-3 sm:gap-4">
+            <button id="btn-simon-left"
+              class="response-pad h-28 sm:h-32 rounded-3xl bg-gradient-to-b from-blue-600 to-sky-700 hover:from-blue-500 hover:to-sky-600 text-white shadow-lg shadow-blue-900/40 border border-sky-400/30 flex flex-col items-center justify-center gap-1.5">
+              <div class="flex items-center gap-2">
+                <div class="w-6 h-6 rounded-full bg-white/25 border-2 border-white"></div>
+                <div class="w-6 h-6 rounded bg-cyan-300/30 border-2 border-cyan-200"></div>
+              </div>
+              <span class="text-base sm:text-lg font-black" data-i18n="btnLeftText">← 左 (冷色)</span>
+            </button>
+
+            <button id="btn-simon-right"
+              class="response-pad h-28 sm:h-32 rounded-3xl bg-gradient-to-b from-orange-500 to-rose-600 hover:from-orange-400 hover:to-rose-500 text-white shadow-lg shadow-rose-900/40 border border-orange-300/30 flex flex-col items-center justify-center gap-1.5">
+              <div class="flex items-center gap-2">
+                <svg class="w-6 h-6" viewBox="0 0 24 24"><polygon points="12,3 22,21 2,21" fill="rgba(255,255,255,0.28)" stroke="#fff" stroke-width="2"/></svg>
+                <svg class="w-6 h-6" viewBox="0 0 24 24"><polygon points="12,2 22,12 12,22 2,12" fill="rgba(255,255,255,0.28)" stroke="#fff" stroke-width="2"/></svg>
+              </div>
+              <span class="text-base sm:text-lg font-black" data-i18n="btnRightText">右 (暖色) →</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ---------- POST-GAME RESULT & LIVE SYNC SCREEN ---------- -->
+      <div id="student-results" class="hidden bg-slate-900 rounded-3xl border border-slate-800 shadow-2xl p-5 sm:p-7">
+        <div class="flex items-center justify-between mb-3">
+          <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-indigo-500/20 text-indigo-300 text-xs font-bold">
+            📊 <span data-i18n="expReport">個人實驗報告</span>
+          </span>
+          <span id="sync-status-badge" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-teal-500/20 text-teal-300 text-xs font-bold">
+            ✓ <span data-i18n="syncedText">已同步至教師端</span>
+          </span>
+        </div>
+
+        <h2 id="res-title" class="text-xl sm:text-2xl font-black text-white mb-4">實驗結果</h2>
+
+        <!-- Key Highlight Benefit + IES -->
+        <div class="grid grid-cols-2 gap-3 mb-4">
+          <div class="p-4 rounded-2xl bg-gradient-to-br from-indigo-600 to-violet-700 text-white text-center shadow-lg">
+            <div id="res-benefit-label" class="text-[11px] font-semibold text-indigo-100 mb-1">相容性效益</div>
+            <div id="res-benefit-val" class="text-2xl sm:text-3xl font-black">-- ms</div>
+            <div id="res-benefit-sub" class="text-[11px] text-indigo-100 mt-0.5 font-medium">--</div>
+          </div>
+          <div class="p-4 rounded-2xl bg-slate-950 border border-slate-800 text-center flex flex-col justify-center">
+            <div class="text-[11px] font-bold text-slate-400 mb-1" data-i18n="iesLabel">綜合效率分數 (IES)</div>
+            <div id="res-ies-val" class="text-2xl sm:text-3xl font-black text-teal-400">--</div>
+            <div class="text-[11px] text-slate-400 mt-0.5" data-i18n="iesHint">越低越強 (RT ÷ 正確率)</div>
+          </div>
+        </div>
+
+        <!-- Personal Low vs High Bars -->
+        <div class="space-y-2.5 mb-5">
+          <div class="p-3.5 rounded-2xl bg-slate-950 border border-slate-800">
+            <div class="flex justify-between items-baseline mb-1.5">
+              <span id="res-low-label" class="text-xs sm:text-sm font-bold text-slate-300">低相容性</span>
+              <div>
+                <span id="res-low-rt" class="text-sm sm:text-base font-black text-rose-400">-- ms</span>
+                <span id="res-low-acc" class="text-xs font-bold text-slate-400 ml-1.5">--%</span>
+              </div>
+            </div>
+            <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
+              <div id="res-low-bar" class="h-full bg-rose-500 rounded-full transition-all duration-700" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <div class="p-3.5 rounded-2xl bg-slate-950 border border-slate-800">
+            <div class="flex justify-between items-baseline mb-1.5">
+              <span id="res-high-label" class="text-xs sm:text-sm font-bold text-slate-300">高相容性</span>
+              <div>
+                <span id="res-high-rt" class="text-sm sm:text-base font-black text-teal-400">-- ms</span>
+                <span id="res-high-acc" class="text-xs font-bold text-slate-400 ml-1.5">--%</span>
+              </div>
+            </div>
+            <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
+              <div id="res-high-bar" class="h-full bg-teal-400 rounded-full transition-all duration-700" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Comparison: Personal vs Group vs Class -->
+        <div id="live-comparison-box" class="hidden p-4 rounded-2xl bg-teal-950/40 border border-teal-500/30 mb-5">
+          <div class="text-xs font-extrabold text-teal-300 mb-2.5 flex items-center justify-between">
+            <span>🏆 <span data-i18n="liveCompTitle">即時分組對照 (效益 Δ ms)</span></span>
+            <span id="live-comp-n" class="text-[11px] font-bold text-teal-400">N = 1</span>
+          </div>
+          <div class="grid grid-cols-3 gap-2 text-center">
+            <div class="bg-slate-950 rounded-xl p-2.5 border border-slate-800">
+              <div class="text-[11px] font-bold text-slate-400" data-i18n="youLabel">你 (You)</div>
+              <div id="comp-you" class="text-base sm:text-lg font-black text-indigo-400 mt-0.5">--</div>
+            </div>
+            <div class="bg-slate-950 rounded-xl p-2.5 border border-slate-800">
+              <div id="comp-group-label" class="text-[11px] font-bold text-slate-400">本組平均</div>
+              <div id="comp-group" class="text-base sm:text-lg font-black text-teal-400 mt-0.5">--</div>
+            </div>
+            <div class="bg-slate-950 rounded-xl p-2.5 border border-slate-800">
+              <div class="text-[11px] font-bold text-slate-400" data-i18n="classAvgLabel">全班平均</div>
+              <div id="comp-class" class="text-base sm:text-lg font-black text-white mt-0.5">--</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="grid grid-cols-2 gap-3 mb-2.5">
+          <button id="btn-res-replay"
+            class="py-3.5 px-4 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm transition active:scale-95">
+            🔄 <span data-i18n="playAgain">再玩一次</span>
+          </button>
+          <button id="btn-res-other-mode"
+            class="py-3.5 px-4 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-sm transition active:scale-95">
+            ⚡ <span id="btn-other-mode-text">玩賽門效應</span>
+          </button>
+        </div>
+        <button id="btn-res-copy"
+          class="w-full py-3 px-4 rounded-2xl bg-slate-950 hover:bg-slate-800 border border-slate-700 text-slate-300 font-bold text-xs sm:text-sm transition active:scale-95">
+          📋 <span data-i18n="copySummaryBtn">複製個人數據摘要 (Copy Summary)</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         VIEW 4: TEACHER PROJECTOR DASHBOARD
+    ============================================================= -->
+    <section id="view-teacher" class="hidden flex-1 flex flex-col gap-5">
+
+      <!-- Top Row: Connection / QR Code + Live KPI Counters -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+        <!-- QR Code & Room Config Card -->
+        <div class="lg:col-span-5 bg-slate-900 rounded-3xl border border-slate-800 shadow-xl p-5 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <span class="px-2.5 py-1 rounded-full bg-teal-500/15 border border-teal-400/30 text-teal-300 text-xs font-extrabold">
+                👨‍🏫 <span data-i18n="teacherPanelBadge">教師連線控制台</span>
+              </span>
+              <button id="btn-teacher-reconnect" class="text-xs font-bold text-indigo-400 hover:text-indigo-300 hover:underline" data-i18n="switchRoomBtn">
+                切換/重連房間
+              </button>
+            </div>
+
+            <div class="flex flex-col sm:flex-row items-center gap-4 mb-4">
+              <!-- White-backed QR Code Box for clean scanning -->
+              <div class="p-2.5 bg-white rounded-2xl shadow-lg shrink-0">
+                <div id="qr-code-box" class="w-[128px] h-[128px] flex items-center justify-center"></div>
+              </div>
+
+              <!-- Room Code & Copy -->
+              <div class="flex-1 w-full text-center sm:text-left">
+                <div class="text-[11px] font-bold text-slate-400 uppercase tracking-wider" data-i18n="roomCodeTitle">
+                  房間代碼 (Room Code)
+                </div>
+                <div id="teacher-room-code" class="text-4xl font-black tracking-[0.2em] text-indigo-400 my-1">
+                  ----
+                </div>
+                <button id="btn-copy-room-link"
+                  class="w-full py-2 px-3 rounded-xl bg-indigo-600/20 hover:bg-indigo-600/30 border border-indigo-400/30 text-indigo-300 text-xs font-extrabold transition">
+                  🔗 <span data-i18n="copyLinkBtn">複製學生連線連結</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Editable Share URL -->
+            <div class="mb-3">
+              <label class="block text-[11px] font-bold text-slate-400 mb-1" data-i18n="shareUrlLabel">
+                連線網址 (可修改後自動更新 QR Code)
+              </label>
+              <input id="input-share-url" type="text"
+                class="w-full px-3 py-1.5 rounded-xl border border-slate-700 bg-slate-950 text-xs font-mono text-slate-300 focus:border-indigo-500 focus:outline-none" />
+              <div id="qr-url-warning" class="hidden mt-2 p-2.5 rounded-xl bg-amber-500/15 border border-amber-400/30 text-[11px] text-amber-200 leading-relaxed"></div>
+            </div>
+          </div>
+
+          <!-- Group Count Selector -->
+          <div class="flex items-center justify-between pt-3 border-t border-slate-800">
+            <span class="text-xs font-bold text-slate-300" data-i18n="groupCountLabel">課堂分組數量 (Groups)</span>
+            <select id="select-group-count"
+              class="px-3 py-1.5 rounded-xl border border-slate-700 bg-slate-950 text-xs font-extrabold text-white focus:border-indigo-500 focus:outline-none">
+              <option value="2">2 組</option>
+              <option value="3">3 組</option>
+              <option value="4">4 組</option>
+              <option value="5">5 組</option>
+              <option value="6" selected>6 組</option>
+              <option value="7">7 組</option>
+              <option value="8">8 組</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Live KPIs & Controls Card -->
+        <div class="lg:col-span-7 flex flex-col gap-4">
+          <!-- Mode Filter Tabs -->
+          <div class="grid grid-cols-2 gap-2 p-1.5 bg-slate-900 rounded-2xl border border-slate-800">
+            <button id="teacher-tab-stove"
+              class="py-3 px-4 rounded-xl text-sm font-extrabold transition flex items-center justify-center gap-2 bg-indigo-600 text-white shadow-md">
+              <span>🔥</span>
+              <span data-i18n="tabStove">六口爐危機 (36題)</span>
+            </button>
+            <button id="teacher-tab-simon"
+              class="py-3 px-4 rounded-xl text-sm font-extrabold transition flex items-center justify-center gap-2 text-slate-400 hover:bg-slate-800 hover:text-white">
+              <span>⚡</span>
+              <span data-i18n="tabSimon">多重賽門效應 (32題)</span>
+            </button>
+          </div>
+
+          <!-- 4 KPI Cards (Added Class Mean RT & Class Error Rate) -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 flex-1">
+            <div class="bg-slate-900 rounded-3xl border border-slate-800 p-4 flex flex-col justify-center">
+              <div class="text-xs font-bold text-slate-400 mb-1" data-i18n="kpiTotal">參與人次</div>
+              <div id="kpi-total-val" class="text-2xl sm:text-3xl font-black text-white">0</div>
+              <div id="kpi-groups-sub" class="text-[11px] font-semibold text-teal-400 mt-1">● 0 / 6 組</div>
+            </div>
+            <div class="bg-slate-900 rounded-3xl border border-slate-800 p-4 flex flex-col justify-center">
+              <div class="text-xs font-bold text-slate-400 mb-1" data-i18n="kpiMeanRt">全班平均 RT</div>
+              <div id="kpi-meanrt-val" class="text-2xl sm:text-3xl font-black text-sky-400">-- ms</div>
+              <div class="text-[11px] font-semibold text-slate-500 mt-1" data-i18n="kpiMeanRtSub">Class Mean RT</div>
+            </div>
+            <div class="bg-gradient-to-br from-indigo-600 to-violet-700 rounded-3xl shadow-lg shadow-indigo-900/30 p-4 text-white flex flex-col justify-center">
+              <div class="text-xs font-bold text-indigo-100 mb-1" data-i18n="kpiBenefit">相容性效應</div>
+              <div id="kpi-benefit-val" class="text-2xl sm:text-3xl font-black">-- ms</div>
+              <div class="text-[11px] font-semibold text-indigo-200 mt-1" data-i18n="kpiBenefitSub">Δ RT Saved</div>
+            </div>
+            <div class="bg-gradient-to-br from-rose-600/90 to-orange-600/90 rounded-3xl shadow-lg shadow-rose-900/30 p-4 text-white flex flex-col justify-center">
+              <div class="text-xs font-bold text-rose-100 mb-1" data-i18n="kpiErrorRate">全班平均錯誤率</div>
+              <div id="kpi-error-val" class="text-2xl sm:text-3xl font-black">--%</div>
+              <div id="kpi-error-sub" class="text-[11px] font-semibold text-rose-100 mt-1">--</div>
+            </div>
+          </div>
+
+          <!-- Utility Buttons -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <button id="btn-demo-data"
+              class="py-2.5 px-3 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/30 text-amber-300 text-xs font-extrabold transition">
+              ✨ <span data-i18n="addDemoBtn">模擬數據 (+4)</span>
+            </button>
+            <button id="btn-export-summary-csv"
+              class="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-extrabold transition">
+              📥 <span data-i18n="exportSummaryBtn">匯出摘要 CSV</span>
+            </button>
+            <button id="btn-export-trials-csv"
+              class="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-extrabold transition">
+              📊 <span data-i18n="exportTrialsBtn">匯出逐題 CSV</span>
+            </button>
+            <button id="btn-reset-room"
+              class="py-2.5 px-3 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 text-xs font-extrabold transition">
+              🗑️ <span data-i18n="resetRoomBtn">清空紀錄</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== LEADERBOARD SECTION ==================== -->
+      <div class="bg-slate-900 rounded-3xl border border-slate-800 shadow-xl p-5 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div class="flex items-center gap-2.5">
+            <span class="text-2xl">🏆</span>
+            <div>
+              <h3 class="text-base sm:text-lg font-black text-white" data-i18n="leaderboardTitle">
+                課堂即時排行榜 (Leaderboard)
+              </h3>
+              <p class="text-xs text-slate-400" data-i18n="leaderboardSub">
+                依綜合效率分數 IES (平均 RT ÷ 正確率，越低越強) 排序
+              </p>
+            </div>
+          </div>
+
+          <div class="flex gap-1 p-1 bg-slate-950 rounded-xl border border-slate-800">
+            <button id="lb-tab-individual" class="px-3.5 py-1.5 rounded-lg text-xs font-extrabold bg-indigo-600 text-white transition" data-i18n="lbIndividual">
+              個人排行榜
+            </button>
+            <button id="lb-tab-group" class="px-3.5 py-1.5 rounded-lg text-xs font-extrabold text-slate-400 hover:text-white transition" data-i18n="lbGroup">
+              分組戰力榜
+            </button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead id="lb-thead"></thead>
+            <tbody id="lb-tbody" class="divide-y divide-slate-800/70"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ==================== NEW: ERROR RATE ANALYTICS SECTION ==================== -->
+      <div class="bg-slate-900 rounded-3xl border border-slate-800 shadow-xl p-5 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div class="flex items-center gap-2.5">
+            <span class="text-2xl">🚨</span>
+            <div>
+              <h3 class="text-base sm:text-lg font-black text-white" data-i18n="errAnalyticsTitle">
+                錯誤率統計分析 (Error Rate Analytics)
+              </h3>
+              <p class="text-xs text-slate-400" data-i18n="errAnalyticsSub">
+                比較不同空間相容性條件、干擾刺激（微火／大箭頭）與各組的錯誤率分佈
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <!-- Chart 1: Error Rate by Condition -->
+          <div class="bg-slate-950/70 rounded-2xl border border-slate-800 p-4">
+            <div class="text-xs sm:text-sm font-extrabold text-slate-200 mb-3" data-i18n="errCondChartTitle">
+              各條件錯誤率比較 (%)
+            </div>
+            <div class="relative w-full h-[240px]">
+              <canvas id="err-cond-canvas"></canvas>
+              <div id="err-cond-empty" class="hidden absolute inset-0 flex items-center justify-center text-xs font-semibold text-slate-500">
+                尚無數據
+              </div>
+            </div>
+          </div>
+
+          <!-- Chart 2: Error Rate by Group -->
+          <div class="bg-slate-950/70 rounded-2xl border border-slate-800 p-4">
+            <div class="text-xs sm:text-sm font-extrabold text-slate-200 mb-3" data-i18n="errGroupChartTitle">
+              各組平均錯誤率比較 (%)
+            </div>
+            <div class="relative w-full h-[240px]">
+              <canvas id="err-group-canvas"></canvas>
+              <div id="err-group-empty" class="hidden absolute inset-0 flex items-center justify-center text-xs font-semibold text-slate-500">
+                尚無數據
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== NEW: PER-TRIAL RT & ERROR DISTRIBUTION CHART ==================== -->
+      <div class="bg-slate-900 rounded-3xl border border-slate-800 shadow-xl p-5 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h3 class="text-base sm:text-lg font-black text-white" data-i18n="distChartTitle">
+              📈 單題作答時間與錯誤率分佈圖 (Per-Trial Analysis)
+            </h3>
+            <p class="text-xs text-slate-400" data-i18n="distChartSub">
+              視覺化呈現高／低相容性的右偏分佈位移、逐題學習曲線與高錯誤率題號熱點
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <!-- Group Filter -->
+            <select id="dist-group-filter"
+              class="px-3 py-1.5 rounded-xl border border-slate-700 bg-slate-950 text-xs font-bold text-slate-200 focus:border-indigo-500 focus:outline-none">
+              <option value="all">全部組別 (All)</option>
+            </select>
+
+            <!-- Chart Mode Tabs -->
+            <div class="flex gap-1 p-1 bg-slate-950 rounded-xl border border-slate-800">
+              <button id="dist-tab-hist" class="px-3 py-1.5 rounded-lg text-xs font-extrabold bg-indigo-600 text-white transition" data-i18n="distTabHist">
+                RT 直方圖
+              </button>
+              <button id="dist-tab-scatter" class="px-3 py-1.5 rounded-lg text-xs font-extrabold text-slate-400 hover:text-white transition" data-i18n="distTabScatter">
+                逐題 RT 趨勢
+              </button>
+              <button id="dist-tab-err" class="px-3 py-1.5 rounded-lg text-xs font-extrabold text-slate-400 hover:text-white transition" data-i18n="distTabErr">
+                逐題錯誤率
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Distribution Summary Badges (Median / Mean / SD) -->
+        <div id="dist-stats-bar" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-4">
+          <div class="p-3 rounded-2xl bg-slate-950 border border-slate-800">
+            <div class="text-[11px] font-bold text-teal-400" id="dist-stat-high-label">高相容 (中位數 / 平均)</div>
+            <div id="dist-stat-high-val" class="text-sm sm:text-base font-black text-white mt-0.5">--</div>
+          </div>
+          <div class="p-3 rounded-2xl bg-slate-950 border border-slate-800">
+            <div class="text-[11px] font-bold text-rose-400" id="dist-stat-low-label">低相容 (中位數 / 平均)</div>
+            <div id="dist-stat-low-val" class="text-sm sm:text-base font-black text-white mt-0.5">--</div>
+          </div>
+          <div class="p-3 rounded-2xl bg-slate-950 border border-slate-800">
+            <div class="text-[11px] font-bold text-slate-400" data-i18n="distSdLabel">標準差 SD (高 / 低)</div>
+            <div id="dist-stat-sd-val" class="text-sm sm:text-base font-black text-indigo-300 mt-0.5">--</div>
+          </div>
+          <div class="p-3 rounded-2xl bg-slate-950 border border-slate-800">
+            <div class="text-[11px] font-bold text-slate-400" data-i18n="distCountLabel">納入分析單題總數</div>
+            <div id="dist-stat-count-val" class="text-sm sm:text-base font-black text-amber-300 mt-0.5">0</div>
+          </div>
+        </div>
+
+        <!-- Chart.js Canvas Wrapper -->
+        <div class="relative w-full h-[300px] sm:h-[360px] bg-slate-950/70 rounded-2xl border border-slate-800 p-3">
+          <canvas id="rt-dist-canvas"></canvas>
+          <div id="dist-empty-overlay" class="hidden absolute inset-0 flex items-center justify-center text-sm font-semibold text-slate-500 px-6 text-center">
+            尚無逐題數據
+          </div>
+        </div>
+      </div>
+
+      <!-- Visual Group Comparison Bar Charts -->
+      <div class="bg-slate-900 rounded-3xl border border-slate-800 shadow-xl p-5 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <h3 class="text-base sm:text-lg font-black text-white" data-i18n="chartTitle">
+            各組平均反應時間對照圖 (Mean Reaction Time)
+          </h3>
+          <div class="flex items-center gap-4 text-xs font-bold text-slate-300">
+            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-rose-500 inline-block"></span> <span id="legend-low">低相容性 / 不相容</span></span>
+            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-teal-400 inline-block"></span> <span id="legend-high">高相容性 / 相容</span></span>
+          </div>
+        </div>
+
+        <div id="teacher-bar-chart" class="space-y-3.5"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== CUSTOM MODAL (Reconnect / Confirm Reset) ==================== -->
+  <div id="custom-modal" class="hidden fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-slate-900 rounded-3xl border border-slate-700 shadow-2xl max-w-sm w-full p-6">
+      <h3 id="modal-title" class="text-lg font-black text-white mb-2">確認</h3>
+      <p id="modal-desc" class="text-sm text-slate-300 mb-4"></p>
+      <input id="modal-input" type="text" maxlength="4" placeholder="A7K2"
+        class="hidden w-full px-4 py-3 mb-4 rounded-xl border-2 border-slate-700 bg-slate-950 text-white focus:border-indigo-500 focus:outline-none text-center text-xl font-black tracking-[0.3em] uppercase" />
+      <div class="flex gap-2.5">
+        <button id="modal-cancel" class="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-sm transition">
+          取消
+        </button>
+        <button id="modal-confirm" class="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm transition">
+          確定
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast"
+    class="fixed bottom-5 left-1/2 -translate-x-1/2 bg-slate-800 border border-slate-700 text-white text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl shadow-2xl opacity-0 pointer-events-none transition-opacity duration-300 z-50 whitespace-nowrap">
+    --
+  </div>
+
+  <!-- ==================== FIREBASE + APPLICATION LOGIC ==================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, getDoc, addDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    /* =========================================================
+     * 1. FIREBASE INITIALIZATION & AUTH (Strict Rules 1, 2, 3)
+     * ========================================================= */
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'spatial-compat-lab';
+    let db = null;
+    let auth = null;
+    let currentUser = null;
+    let firebaseReady = false;
+
+    async function initFirebase() {
+      try {
+        if (typeof __firebase_config === 'undefined' || !__firebase_config) {
+          console.warn('Firebase config not found; running in local fallback mode.');
+          return;
+        }
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const app = initializeApp(firebaseConfig);
+        db = getFirestore(app);
+        auth = getAuth(app);
+
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          const cred = await signInWithCustomToken(auth, __initial_auth_token);
+          currentUser = cred.user;
+        } else {
+          const cred = await signInAnonymously(auth);
+          currentUser = cred.user;
+        }
+        firebaseReady = true;
+      } catch (err) {
+        console.error('Firebase init error:', err);
+      }
+    }
+
+    // Strict Path Helpers (RULE 1)
+    function sessionDoc(roomCode) {
+      return doc(db, 'artifacts', appId, 'public', 'data', 'sc_sessions', roomCode);
+    }
+    function resultsCol() {
+      return collection(db, 'artifacts', appId, 'public', 'data', 'sc_results');
+    }
+    function resultDoc(docId) {
+      return doc(db, 'artifacts', appId, 'public', 'data', 'sc_results', docId);
+    }
+
+    /* =========================================================
+     * 2. BILINGUAL I18N (ZH-TW / EN)
+     * ========================================================= */
+    let currentLang = 'zh';
+    const GROUP_COLORS = [
+      'bg-indigo-500/20 text-indigo-300 border-indigo-400/30',
+      'bg-teal-500/20 text-teal-300 border-teal-400/30',
+      'bg-amber-500/20 text-amber-300 border-amber-400/30',
+      'bg-rose-500/20 text-rose-300 border-rose-400/30',
+      'bg-sky-500/20 text-sky-300 border-sky-400/30',
+      'bg-fuchsia-500/20 text-fuchsia-300 border-fuchsia-400/30',
+      'bg-emerald-500/20 text-emerald-300 border-emerald-400/30',
+      'bg-orange-500/20 text-orange-300 border-orange-400/30'
+    ];
+
+    const i18n = {
+      zh: {
+        appTitle: '空間相容性互動實驗室',
+        appSubtitle: 'Human Factors Engineering • Advanced Lab',
+        landingBadge: '人因工程課堂即時互動系統 • 進階版',
+        landingTitle: '空間相容性互動實驗室',
+        landingDesc: '體驗「六口商用爐空間對應（含干擾火源）」與「多重干擾賽門效應」，即時投影全班排行榜、分組戰力與單題作答時間分佈圖。',
+        roleStudentTitle: '學生加入 (Student Join)',
+        roleStudentDesc: '掃描 QR Code 或輸入 4 碼房間代碼並選擇組別，立即在手機上進行零延遲觸控挑戰；也支援單機練習。',
+        enterStudent: '進入學生端',
+        roleTeacherTitle: '教師投影儀表板 (Teacher)',
+        roleTeacherDesc: '建立課堂房間與 QR Code，即時投影個人／分組排行榜、單題 RT 分佈直方圖、逐題散點趨勢圖與 CSV 匯出。',
+        enterTeacher: '開啟教師儀表板',
+        backHome: '返回首頁',
+        studentModeBadge: '📱 學生端',
+        joinTitle: '加入課堂實驗',
+        joinSub: '請輸入投影幕上的 4 碼房間代碼並選擇組別',
+        roomCodeLabel: '房間代碼 (4 碼)',
+        selectGroupLabel: '選擇組別 (Group)',
+        nicknameLabel: '暱稱或座號 (排行榜顯示用)',
+        joinRoomBtn: '加入房間開始挑戰',
+        soloModeBtn: '單機練習 (Solo Mode，不需房間代碼)',
+        tabStove: '六口爐危機 (36題)',
+        tabSimon: '多重賽門效應 (32題)',
+        stoveBadge: '進階實驗：2×3 六口商用爐 + 干擾火源',
+        stoveTitle: '瓦斯爐危機：六口爐進階挑戰',
+        stoveDesc: '當爐口出現<strong class="text-rose-400">劇烈紅橘色滾沸警報</strong>時，立刻點擊對應旋鈕關火！請<strong>忽略暗黃色小火干擾</strong>。兩階段各 18 題（共 36 題）。',
+        stage1Label: '階段一 (18 題)',
+        stage1Title: '低相容性 (6 旋鈕線性亂序)',
+        stage2Label: '階段二 (18 題)',
+        stage2Title: '高相容性 (2×3 空間對應)',
+        startExp: '開始挑戰 (Start)',
+        stage1DoneTitle: '階段一完成！(18 / 36)',
+        nextUp: '接下來 • Next Up',
+        stage2ReadyDesc: '旋鈕已重新排列成與六口爐完全一致的 2×3 陣列，準備好感受直覺加速的瞬間了嗎？',
+        startStage2: '開始階段二 (後 18 題)',
+        stoveTopHint: '🔴 滾沸目標 = 點擊',
+        stoveDecoyHint: '🟡 暗黃微火 = 忽略',
+        stovePanelLabel: '點擊對應旋鈕關火',
+        simonBadge: '進階實驗：雙屬性規則 + 箭頭方向干擾 (32 題)',
+        simonTitle: '賽門效應：多重干擾進階挑戰',
+        simonDesc: '請<strong>只看圖形與色系</strong>做出反應，完全忽略它出現的「左／中／右位置」以及圖形內部的「干擾箭頭 ← →」！',
+        ruleBlue: '冷色：藍圓 / 青方',
+        ruleLeft: '點「左鍵」 (A / ←)',
+        ruleOrange: '暖色：橘三角 / 紅菱形',
+        ruleRight: '點「右鍵」 (L / →)',
+        miniLeft: '● ■ 冷色 = 左',
+        miniRight: '▲ ◆ 暖色 = 右',
+        btnLeftText: '← 左 (冷色)',
+        btnRightText: '右 (暖色) →',
+        expReport: '個人實驗報告',
+        syncedText: '已同步至教師端',
+        soloText: '單機練習模式',
+        iesLabel: '綜合效率分數 (IES)',
+        iesHint: '越低越強 (RT ÷ 正確率)',
+        liveCompTitle: '即時分組對照 (效益 Δ ms)',
+        youLabel: '你 (You)',
+        classAvgLabel: '全班平均',
+        playAgain: '再玩一次',
+        copySummaryBtn: '複製個人數據摘要 (Copy Summary)',
+        teacherPanelBadge: '教師連線控制台',
+        switchRoomBtn: '切換/重連房間',
+        roomCodeTitle: '房間代碼 (Room Code)',
+        copyLinkBtn: '複製學生連線連結',
+        shareUrlLabel: '連線網址 (可修改後自動更新 QR Code)',
+        groupCountLabel: '課堂分組數量 (Groups)',
+        kpiTotal: '參與人次',
+        kpiMeanRt: '全班平均 RT',
+        kpiMeanRtSub: 'Class Mean RT',
+        kpiBenefit: '相容性效應',
+        kpiBenefitSub: 'Δ RT Saved',
+        kpiErrorRate: '全班平均錯誤率',
+        addDemoBtn: '模擬數據 (+4)',
+        exportSummaryBtn: '匯出摘要 CSV',
+        exportTrialsBtn: '匯出逐題 CSV',
+        resetRoomBtn: '清空紀錄',
+        leaderboardTitle: '課堂即時排行榜 (Leaderboard)',
+        leaderboardSub: '依綜合效率分數 IES (平均 RT ÷ 正確率，越低越強) 排序',
+        lbIndividual: '個人排行榜',
+        lbGroup: '分組戰力榜',
+        errAnalyticsTitle: '錯誤率統計分析 (Error Rate Analytics)',
+        errAnalyticsSub: '比較不同空間相容性條件、干擾刺激（微火／大箭頭）與各組的錯誤率分佈',
+        errCondChartTitle: '各條件錯誤率比較 (%)',
+        errGroupChartTitle: '各組平均錯誤率比較 (%)',
+        distChartTitle: '📈 單題作答時間與錯誤率分佈圖 (Per-Trial Analysis)',
+        distChartSub: '視覺化呈現高／低相容性的右偏分佈位移、逐題學習曲線與高錯誤率題號熱點',
+        distTabHist: 'RT 直方圖',
+        distTabScatter: '逐題 RT 趨勢',
+        distTabErr: '逐題錯誤率',
+        distSdLabel: '標準差 SD (高 / 低)',
+        distCountLabel: '納入分析單題總數',
+        chartTitle: '各組平均反應時間對照圖 (Mean Reaction Time)',
+        groupName: (n) => `第 ${n} 組`,
+        stage1Pill: '階段一：低相容性 (6線性)',
+        stage2Pill: '階段二：高相容性 (2×3)',
+        feedbackCorrect: '✓ 正確',
+        feedbackWrong: '✗ 錯誤',
+        stage1Summary: (rt, acc) => `階段一平均反應時間：${rt} ms • 正確率：${acc}%`,
+        noDataYet: '尚無學生提交數據，請讓學生掃描上方 QR Code 或點擊「模擬數據 (+4)」立即測試。'
+      },
+      en: {
+        appTitle: 'Spatial Compatibility Lab',
+        appSubtitle: 'Human Factors Engineering • Advanced Lab',
+        landingBadge: 'Human Factors Live Classroom • Advanced',
+        landingTitle: 'Spatial Compatibility Lab',
+        landingDesc: 'Experience 6-Burner Stove Mapping (with distractors) and Multi-Cue Simon Effect with live Leaderboards and Per-Trial RT Distribution Charts.',
+        roleStudentTitle: 'Student Join',
+        roleStudentDesc: 'Scan QR Code or enter 4-char Room Code & Group for zero-latency mobile touch play, or try Solo Mode.',
+        enterStudent: 'Join as Student',
+        roleTeacherTitle: 'Teacher Dashboard',
+        roleTeacherDesc: 'Generate Room QR Code and project live Individual/Group Leaderboards, RT Histograms, Trial Scatter Plots & CSV export.',
+        enterTeacher: 'Open Teacher Dashboard',
+        backHome: 'Home',
+        studentModeBadge: '📱 Student',
+        joinTitle: 'Join Classroom Session',
+        joinSub: 'Enter the 4-character Room Code shown on the projector',
+        roomCodeLabel: 'Room Code (4 chars)',
+        selectGroupLabel: 'Select Group',
+        nicknameLabel: 'Nickname / Seat No. (for Leaderboard)',
+        joinRoomBtn: 'Join Room & Play',
+        soloModeBtn: 'Solo Practice (No Room Code)',
+        tabStove: '6-Burner Stove (36)',
+        tabSimon: 'Multi-Cue Simon (32)',
+        stoveBadge: 'Advanced: 2×3 Commercial Stove + Decoys',
+        stoveTitle: '6-Burner Stove-Top Challenge',
+        stoveDesc: 'Tap the matching knob when a burner flares <strong class="text-rose-400">bright red-orange</strong>! <strong>Ignore dim yellow simmering decoys</strong>. 18 trials/phase (36 total).',
+        stage1Label: 'Phase 1 (18 Trials)',
+        stage1Title: 'Low Compat (6 Linear Scrambled)',
+        stage2Label: 'Phase 2 (18 Trials)',
+        stage2Title: 'High Compat (2×3 Spatial Grid)',
+        startExp: 'Start Challenge',
+        stage1DoneTitle: 'Phase 1 Complete! (18 / 36)',
+        nextUp: 'Next Up',
+        stage2ReadyDesc: 'Knobs are now arranged in a 2×3 spatial grid mirroring the 6 burners. Ready to feel the speed boost?',
+        startStage2: 'Start Phase 2 (18 Trials)',
+        stoveTopHint: '🔴 Boiling = TAP',
+        stoveDecoyHint: '🟡 Simmering = IGNORE',
+        stovePanelLabel: 'TAP MATCHING KNOB',
+        simonBadge: 'Advanced: Dual-Cue + Arrow Distractors (32)',
+        simonTitle: 'Multi-Cue Simon Challenge',
+        simonDesc: 'Respond <strong>ONLY to Color & Shape</strong>—ignore Left/Center/Right position AND embedded directional arrows (← →)!',
+        ruleBlue: 'Cool: Blue Circle / Cyan Sq',
+        ruleLeft: 'Tap LEFT (A / ←)',
+        ruleOrange: 'Warm: Orange Tri / Red Dia',
+        ruleRight: 'Tap RIGHT (L / →)',
+        miniLeft: '● ■ Cool = LEFT',
+        miniRight: '▲ ◆ Warm = RIGHT',
+        btnLeftText: '← LEFT (Cool)',
+        btnRightText: 'RIGHT (Warm) →',
+        expReport: 'Personal Results',
+        syncedText: 'Synced to Class',
+        soloText: 'Solo Mode',
+        iesLabel: 'Efficiency Score (IES)',
+        iesHint: 'Lower is better (RT ÷ Acc)',
+        liveCompTitle: 'Live Comparison (Benefit Δ ms)',
+        youLabel: 'You',
+        classAvgLabel: 'Class Avg',
+        playAgain: 'Play Again',
+        copySummaryBtn: 'Copy Personal Data Summary',
+        teacherPanelBadge: 'Teacher Control Panel',
+        switchRoomBtn: 'Switch / Reconnect',
+        roomCodeTitle: 'Room Code',
+        copyLinkBtn: 'Copy Student Join Link',
+        shareUrlLabel: 'Share URL (edit to update QR Code)',
+        groupCountLabel: 'Number of Groups',
+        kpiTotal: 'Participants',
+        kpiMeanRt: 'Class Mean RT',
+        kpiMeanRtSub: 'Overall Average',
+        kpiBenefit: 'Compat Effect',
+        kpiBenefitSub: 'Δ RT Saved',
+        kpiErrorRate: 'Class Error Rate',
+        addDemoBtn: 'Mock Data (+4)',
+        exportSummaryBtn: 'Summary CSV',
+        exportTrialsBtn: 'Per-Trial CSV',
+        resetRoomBtn: 'Clear Records',
+        leaderboardTitle: 'Live Classroom Leaderboard',
+        leaderboardSub: 'Ranked by Inverse Efficiency Score IES (Avg RT ÷ Accuracy, lower is better)',
+        lbIndividual: 'Individual Top',
+        lbGroup: 'Group Ranking',
+        errAnalyticsTitle: 'Error Rate Analytics',
+        errAnalyticsSub: 'Compare error rates (%) across compatibility conditions, distractors (decoy/large arrow), and groups',
+        errCondChartTitle: 'Error Rate by Condition (%)',
+        errGroupChartTitle: 'Mean Error Rate by Group (%)',
+        distChartTitle: '📈 Per-Trial RT & Error Rate Analysis',
+        distChartSub: 'Visualize RT distribution shifts, trial-by-trial learning curves, and high-error trial hotspots',
+        distTabHist: 'RT Histogram',
+        distTabScatter: 'RT Trend',
+        distTabErr: 'Trial Error %',
+        distSdLabel: 'Std Dev SD (High / Low)',
+        distCountLabel: 'Total Trials Analyzed',
+        chartTitle: 'Group Mean Reaction Time Comparison',
+        groupName: (n) => `Group ${n}`,
+        stage1Pill: 'Phase 1: Low Compat (Linear)',
+        stage2Pill: 'Phase 2: High Compat (2×3)',
+        feedbackCorrect: '✓ Correct',
+        feedbackWrong: '✗ Error',
+        stage1Summary: (rt, acc) => `Phase 1 Avg RT: ${rt} ms • Accuracy: ${acc}%`,
+        noDataYet: 'No submissions yet. Scan QR Code or click "Mock Data (+4)" to preview live charts.'
+      }
+    };
+
+    function applyLanguage() {
+      const t = i18n[currentLang];
+      document.getElementById('app-title').textContent = t.appTitle;
+      document.getElementById('app-subtitle').textContent = t.appSubtitle;
+      document.querySelectorAll('[data-i18n]').forEach((el) => {
+        const key = el.getAttribute('data-i18n');
+        if (t[key] !== undefined && typeof t[key] === 'string') {
+          el.innerHTML = t[key];
+        }
+      });
+      renderStudentGroupButtons();
+      populateDistGroupFilter();
+      if (appState.view === 'teacher') {
+        updateQRCode();
+        renderTeacherDashboard();
+      }
+      if (stoveState.active) {
+        document.getElementById('stove-stage-pill').textContent = stoveState.stage === 1 ? t.stage1Pill : t.stage2Pill;
+      }
+    }
+
+    document.getElementById('lang-toggle').addEventListener('click', () => {
+      currentLang = currentLang === 'zh' ? 'en' : 'zh';
+      applyLanguage();
+    });
+
+    /* =========================================================
+     * 3. GLOBAL STATE & NAVIGATION
+     * ========================================================= */
+    const appState = {
+      view: 'landing',
+      roomCode: '',
+      isSolo: false,
+      teacherAuthenticated: false,
+      groupCount: 6,
+      selectedGroup: 1,
+      nickname: '',
+      studentGameMode: 'stove',
+      teacherFilterMode: 'stove',
+      leaderboardTab: 'individual', // 'individual' | 'group'
+      distChartTab: 'hist',         // 'hist' | 'scatter' | 'err'
+      distGroupFilter: 'all',
+      roomResults: [],
+      unsubResults: null,
+      unsubSession: null,
+      lastResult: null,
+      rtChartInstance: null,
+      errCondChartInstance: null,
+      errGroupChartInstance: null
+    };
+
+    function showView(viewName) {
+      appState.view = viewName;
+      ['view-landing', 'view-student-join', 'view-student-game', 'view-teacher'].forEach((id) => {
+        document.getElementById(id).classList.add('hidden');
+      });
+      document.getElementById(`view-${viewName}`).classList.remove('hidden');
+
+      const pill = document.getElementById('header-room-pill');
+      const pillText = document.getElementById('header-room-text');
+      if (appState.roomCode && (viewName === 'student-game' || viewName === 'teacher')) {
+        pill.classList.remove('hidden');
+        pill.classList.add('flex');
+        pillText.textContent = viewName === 'teacher'
+          ? `ROOM: ${appState.roomCode}`
+          : `${appState.roomCode} • ${i18n[currentLang].groupName(appState.selectedGroup)}`;
+      } else if (appState.isSolo && viewName === 'student-game') {
+        pill.classList.remove('hidden');
+        pill.classList.add('flex');
+        pillText.textContent = currentLang === 'zh' ? '單機練習' : 'SOLO';
+      } else {
+        pill.classList.add('hidden');
+        pill.classList.remove('flex');
+      }
+    }
+
+    document.getElementById('btn-home-logo').addEventListener('click', () => {
+      clearTimeout(stoveState.isiTimer);
+      clearTimeout(simonState.isiTimer);
+      stoveState.active = false;
+      simonState.active = false;
+      showView('landing');
+    });
+
+    /* =========================================================
+     * 4. MATH & UI UTILITIES
+     * ========================================================= */
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('opacity-0');
+      el.classList.add('opacity-100');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => {
+        el.classList.remove('opacity-100');
+        el.classList.add('opacity-0');
+      }, 2200);
+    }
+
+    function copyText(text, successMsg) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMsg || (currentLang === 'zh' ? '已複製到剪貼簿！' : 'Copied to clipboard!'));
+      } catch (e) {}
+      document.body.removeChild(ta);
+    }
+
+    function shuffle(arr) {
+      const a = arr.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function avg(nums) {
+      if (!nums.length) return 0;
+      return Math.round(nums.reduce((a, b) => a + b, 0) / nums.length);
+    }
+
+    function median(nums) {
+      if (!nums.length) return 0;
+      const s = nums.slice().sort((a, b) => a - b);
+      const mid = Math.floor(s.length / 2);
+      return s.length % 2 !== 0 ? Math.round(s[mid]) : Math.round((s[mid - 1] + s[mid]) / 2);
+    }
+
+    function stdDev(nums) {
+      if (nums.length < 2) return 0;
+      const m = nums.reduce((a, b) => a + b, 0) / nums.length;
+      const variance = nums.reduce((acc, v) => acc + Math.pow(v - m, 2), 0) / nums.length;
+      return Math.round(Math.sqrt(variance));
+    }
+
+    function calcIES(avgRT, accuracyPct) {
+      const rate = Math.max(accuracyPct / 100, 0.1);
+      return Math.round(avgRT / rate);
+    }
+
+    function vibrateError() {
+      if (navigator.vibrate) {
+        try { navigator.vibrate(45); } catch (e) {}
+      }
+    }
+
+    function generateRoomCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let code = '';
+      for (let i = 0; i < 4; i++) code += chars[Math.floor(Math.random() * chars.length)];
+      return code;
+    }
+
+    function openModal({ title, desc, showInput = false, defaultValue = '', inputType = 'text', placeholder = 'A7K2', onConfirm }) {
+      const modal = document.getElementById('custom-modal');
+      const input = document.getElementById('modal-input');
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-desc').textContent = desc;
+      if (showInput) {
+        input.type = inputType;
+        input.inputMode = inputType === 'password' ? 'numeric' : 'text';
+        input.placeholder = placeholder;
+        input.classList.remove('hidden');
+        input.value = defaultValue;
+        setTimeout(() => input.focus(), 60);
+      } else {
+        input.classList.add('hidden');
+      }
+      modal.classList.remove('hidden');
+
+      const cleanup = () => {
+        modal.classList.add('hidden');
+        document.getElementById('modal-confirm').onclick = null;
+        document.getElementById('modal-cancel').onclick = null;
+        input.onkeydown = null;
+      };
+      const submit = () => {
+        const val = input.value.trim().toUpperCase();
+        cleanup();
+        if (onConfirm) onConfirm(val);
+      };
+      document.getElementById('modal-cancel').onclick = cleanup;
+      document.getElementById('modal-confirm').onclick = submit;
+      input.onkeydown = (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          submit();
+        }
+      };
+    }
+
+    /* =========================================================
+     * 5. REAL-TIME FIRESTORE SUBSCRIPTIONS
+     * ========================================================= */
+    function subscribeToRoomResults(roomCode) {
+      if (appState.unsubResults) appState.unsubResults();
+      appState.roomResults = [];
+      if (!firebaseReady || !currentUser || !roomCode) return;
+
+      appState.unsubResults = onSnapshot(
+        resultsCol(),
+        (snapshot) => {
+          const list = [];
+          snapshot.forEach((d) => {
+            const data = d.data();
+            if (data.roomCode === roomCode) {
+              list.push({ id: d.id, ...data });
+            }
+          });
+          appState.roomResults = list;
+          if (appState.view === 'teacher') renderTeacherDashboard();
+          if (appState.view === 'student-game' && !document.getElementById('student-results').classList.contains('hidden')) {
+            updateLiveComparisonBox();
+          }
+        },
+        (error) => console.error('Results snapshot error:', error)
+      );
+    }
+
+    function subscribeToSessionMeta(roomCode) {
+      if (appState.unsubSession) appState.unsubSession();
+      if (!firebaseReady || !currentUser || !roomCode) return;
+
+      appState.unsubSession = onSnapshot(
+        sessionDoc(roomCode),
+        (snap) => {
+          if (snap.exists()) {
+            const data = snap.data();
+            if (data.groupCount) {
+              appState.groupCount = data.groupCount;
+              document.getElementById('select-group-count').value = String(data.groupCount);
+              renderStudentGroupButtons();
+              populateDistGroupFilter();
+              if (appState.view === 'teacher') renderTeacherDashboard();
+            }
+          }
+        },
+        (err) => console.error('Session snapshot error:', err)
+      );
+    }
+
+    /* =========================================================
+     * 6. LANDING & STUDENT JOIN LOGIC
+     * ========================================================= */
+    function renderStudentGroupButtons() {
+      const container = document.getElementById('student-group-grid');
+      container.innerHTML = '';
+      if (appState.selectedGroup > appState.groupCount) appState.selectedGroup = 1;
+
+      for (let g = 1; g <= appState.groupCount; g++) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        const isSel = g === appState.selectedGroup;
+        btn.className = isSel
+          ? 'py-2.5 px-2 rounded-xl border-2 border-indigo-500 bg-indigo-600 text-white text-xs sm:text-sm font-extrabold shadow-sm transition'
+          : 'py-2.5 px-2 rounded-xl border border-slate-700 bg-slate-950 hover:bg-slate-800 text-slate-300 text-xs sm:text-sm font-bold transition';
+        btn.textContent = i18n[currentLang].groupName(g);
+        btn.addEventListener('click', () => {
+          appState.selectedGroup = g;
+          renderStudentGroupButtons();
+        });
+        container.appendChild(btn);
+      }
+    }
+
+    document.getElementById('input-room-code').addEventListener('input', async (e) => {
+      const code = e.target.value.trim().toUpperCase();
+      const statusEl = document.getElementById('join-room-status');
+      if (code.length < 4) { statusEl.textContent = ''; return; }
+      if (!firebaseReady || !currentUser) return;
+      try {
+        const snap = await getDoc(sessionDoc(code));
+        if (snap.exists()) {
+          appState.groupCount = snap.data().groupCount || 6;
+          renderStudentGroupButtons();
+          statusEl.textContent = currentLang === 'zh'
+            ? `✓ 已找到房間 ${code}（共 ${appState.groupCount} 組）`
+            : `✓ Found room ${code} (${appState.groupCount} groups)`;
+          statusEl.className = 'text-xs font-bold text-teal-400 mt-1.5 text-center';
+        } else {
+          statusEl.textContent = currentLang === 'zh'
+            ? '提示：尚未偵測到此房間，仍可直接加入或確認代碼'
+            : 'Note: Room not found yet, double-check code';
+          statusEl.className = 'text-xs font-semibold text-amber-400 mt-1.5 text-center';
+        }
+      } catch (err) { console.error(err); }
+    });
+
+    document.getElementById('btn-role-student').addEventListener('click', () => {
+      renderStudentGroupButtons();
+      showView('student-join');
+    });
+    document.getElementById('btn-back-from-join').addEventListener('click', () => showView('landing'));
+
+    document.getElementById('btn-student-enter').addEventListener('click', () => {
+      const code = document.getElementById('input-room-code').value.trim().toUpperCase();
+      if (code.length !== 4) {
+        showToast(currentLang === 'zh' ? '請輸入 4 碼房間代碼，或選擇單機練習' : 'Please enter a 4-char Room Code');
+        return;
+      }
+      appState.roomCode = code;
+      appState.isSolo = false;
+      appState.nickname = document.getElementById('input-nickname').value.trim() || `${i18n[currentLang].groupName(appState.selectedGroup)}`;
+      subscribeToSessionMeta(code);
+      subscribeToRoomResults(code);
+      switchStudentGameMode('stove');
+      showView('student-game');
+    });
+
+    document.getElementById('btn-student-solo').addEventListener('click', () => {
+      appState.roomCode = '';
+      appState.isSolo = true;
+      appState.nickname = 'Solo';
+      switchStudentGameMode('stove');
+      showView('student-game');
+    });
+
+    /* =========================================================
+     * 7. TEACHER DASHBOARD LOGIC (QR, Leaderboard, Charts, CSV)
+     * ========================================================= */
+    function getDefaultBaseUrl() {
+      return window.location.origin + window.location.pathname;
+    }
+
+    function isNonPublicUrl(url) {
+      if (!url) return true;
+      const lower = url.toLowerCase();
+      return (
+        lower.startsWith('file:') ||
+        lower.startsWith('blob:') ||
+        lower.startsWith('about:') ||
+        lower.startsWith('null') ||
+        lower.includes('localhost') ||
+        lower.includes('127.0.0.1') ||
+        lower.includes('usercontent.goog') ||
+        lower.includes('srcdoc')
+      );
+    }
+
+    function buildShareFullUrl() {
+      const raw = (document.getElementById('input-share-url').value.trim() || getDefaultBaseUrl());
+      try {
+        const u = new URL(raw);
+        u.searchParams.set('room', appState.roomCode);
+        return u.toString();
+      } catch (e) {
+        const clean = raw.split('?')[0];
+        return `${clean}?room=${appState.roomCode}`;
+      }
+    }
+
+    function updateQRCode() {
+      const box = document.getElementById('qr-code-box');
+      const warnEl = document.getElementById('qr-url-warning');
+      box.innerHTML = '';
+      const rawBase = document.getElementById('input-share-url').value.trim() || getDefaultBaseUrl();
+      const fullUrl = buildShareFullUrl();
+
+      if (warnEl) {
+        if (isNonPublicUrl(rawBase)) {
+          warnEl.classList.remove('hidden');
+          warnEl.innerHTML = currentLang === 'zh'
+            ? '⚠️ <strong>偵測到預覽／本機網址</strong>：手機無法直接開啟此暫存網址。請將此頁面公開分享或上傳至靜態網頁空間（如 GitHub Pages / Netlify Drop），再將<strong>公開網址貼入上方欄位</strong>，QR Code 就會自動更新！'
+            : '⚠️ <strong>Preview/Local URL detected</strong>: Phones cannot open sandboxed or local URLs. Host this HTML file (e.g., GitHub Pages / Netlify Drop) and <strong>paste the public URL above</strong> to update the QR Code.';
+        } else {
+          warnEl.classList.add('hidden');
+        }
+      }
+
+      if (typeof QRCode !== 'undefined') {
+        new QRCode(box, {
+          text: fullUrl,
+          width: 128,
+          height: 128,
+          colorDark: '#0f172a',
+          colorLight: '#ffffff',
+          correctLevel: QRCode.CorrectLevel.M
+        });
+      }
+    }
+
+    function populateDistGroupFilter() {
+      const sel = document.getElementById('dist-group-filter');
+      const prev = appState.distGroupFilter;
+      sel.innerHTML = `<option value="all">${currentLang === 'zh' ? '全部組別 (All)' : 'All Groups'}</option>`;
+      for (let g = 1; g <= appState.groupCount; g++) {
+        sel.innerHTML += `<option value="${g}">${i18n[currentLang].groupName(g)}</option>`;
+      }
+      sel.value = prev;
+    }
+
+    async function openTeacherRoom(roomCode) {
+      appState.roomCode = roomCode;
+      document.getElementById('teacher-room-code').textContent = roomCode;
+      const urlInput = document.getElementById('input-share-url');
+      if (!urlInput.value) urlInput.value = getDefaultBaseUrl();
+      updateQRCode();
+
+      if (firebaseReady && currentUser) {
+        try {
+          const snap = await getDoc(sessionDoc(roomCode));
+          if (!snap.exists()) {
+            await setDoc(sessionDoc(roomCode), {
+              roomCode,
+              groupCount: appState.groupCount,
+              createdAt: Date.now()
+            });
+          } else {
+            appState.groupCount = snap.data().groupCount || 6;
+            document.getElementById('select-group-count').value = String(appState.groupCount);
+          }
+        } catch (err) { console.error(err); }
+      }
+
+      populateDistGroupFilter();
+      subscribeToSessionMeta(roomCode);
+      subscribeToRoomResults(roomCode);
+      showView('teacher');
+      renderTeacherDashboard();
+    }
+
+    document.getElementById('btn-role-teacher').addEventListener('click', () => {
+      if (appState.teacherAuthenticated) {
+        openTeacherRoom(appState.roomCode || generateRoomCode());
+        return;
+      }
+      openModal({
+        title: currentLang === 'zh' ? '🔒 教師登入驗證' : '🔒 Teacher Login',
+        desc: currentLang === 'zh' ? '請輸入 4 位數教師密碼以開啟投影儀表板：' : 'Please enter the 4-digit teacher password to open the dashboard:',
+        showInput: true,
+        inputType: 'password',
+        placeholder: '••••',
+        defaultValue: '',
+        onConfirm: (val) => {
+          if (val === '0405') {
+            appState.teacherAuthenticated = true;
+            openTeacherRoom(appState.roomCode || generateRoomCode());
+          } else {
+            vibrateError();
+            showToast(currentLang === 'zh' ? '❌ 密碼錯誤，無法進入教師儀表板' : '❌ Incorrect password');
+          }
+        }
+      });
+    });
+    document.getElementById('input-share-url').addEventListener('input', updateQRCode);
+    document.getElementById('btn-copy-room-link').addEventListener('click', () => {
+      copyText(buildShareFullUrl());
+    });
+
+    document.getElementById('select-group-count').addEventListener('change', async (e) => {
+      const count = parseInt(e.target.value, 10);
+      appState.groupCount = count;
+      populateDistGroupFilter();
+      if (firebaseReady && currentUser && appState.roomCode) {
+        try {
+          await setDoc(sessionDoc(appState.roomCode), { groupCount: count, roomCode: appState.roomCode }, { merge: true });
+        } catch (err) { console.error(err); }
+      }
+      renderTeacherDashboard();
+    });
+
+    document.getElementById('btn-teacher-reconnect').addEventListener('click', () => {
+      openModal({
+        title: currentLang === 'zh' ? '切換或重連房間' : 'Switch / Reconnect Room',
+        desc: currentLang === 'zh' ? '輸入 4 碼房間代碼以載入該房間的即時數據，或留空建立新房間。' : 'Enter a 4-char Room Code, or leave blank to create a new room.',
+        showInput: true,
+        defaultValue: appState.roomCode,
+        onConfirm: (val) => openTeacherRoom(val.length === 4 ? val : generateRoomCode())
+      });
+    });
+
+    // Teacher Game Mode Filter
+    function setTeacherFilter(mode) {
+      appState.teacherFilterMode = mode;
+      const tStove = document.getElementById('teacher-tab-stove');
+      const tSimon = document.getElementById('teacher-tab-simon');
+      if (mode === 'stove') {
+        tStove.className = 'py-3 px-4 rounded-xl text-sm font-extrabold transition flex items-center justify-center gap-2 bg-indigo-600 text-white shadow-md';
+        tSimon.className = 'py-3 px-4 rounded-xl text-sm font-extrabold transition flex items-center justify-center gap-2 text-slate-400 hover:bg-slate-800 hover:text-white';
+      } else {
+        tSimon.className = 'py-3 px-4 rounded-xl text-sm font-extrabold transition flex items-center justify-center gap-2 bg-indigo-600 text-white shadow-md';
+        tStove.className = 'py-3 px-4 rounded-xl text-sm font-extrabold transition flex items-center justify-center gap-2 text-slate-400 hover:bg-slate-800 hover:text-white';
+      }
+      renderTeacherDashboard();
+    }
+    document.getElementById('teacher-tab-stove').addEventListener('click', () => setTeacherFilter('stove'));
+    document.getElementById('teacher-tab-simon').addEventListener('click', () => setTeacherFilter('simon'));
+
+    // Leaderboard Tab Switcher
+    function setLeaderboardTab(tab) {
+      appState.leaderboardTab = tab;
+      const ind = document.getElementById('lb-tab-individual');
+      const grp = document.getElementById('lb-tab-group');
+      ind.className = tab === 'individual'
+        ? 'px-3.5 py-1.5 rounded-lg text-xs font-extrabold bg-indigo-600 text-white transition'
+        : 'px-3.5 py-1.5 rounded-lg text-xs font-extrabold text-slate-400 hover:text-white transition';
+      grp.className = tab === 'group'
+        ? 'px-3.5 py-1.5 rounded-lg text-xs font-extrabold bg-indigo-600 text-white transition'
+        : 'px-3.5 py-1.5 rounded-lg text-xs font-extrabold text-slate-400 hover:text-white transition';
+      renderLeaderboard();
+    }
+    document.getElementById('lb-tab-individual').addEventListener('click', () => setLeaderboardTab('individual'));
+    document.getElementById('lb-tab-group').addEventListener('click', () => setLeaderboardTab('group'));
+
+    // Distribution Chart Tab & Group Filter
+    function setDistChartTab(tab) {
+      appState.distChartTab = tab;
+      const h = document.getElementById('dist-tab-hist');
+      const s = document.getElementById('dist-tab-scatter');
+      const e = document.getElementById('dist-tab-err');
+      const activeCls = 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-indigo-600 text-white transition';
+      const idleCls = 'px-3 py-1.5 rounded-lg text-xs font-extrabold text-slate-400 hover:text-white transition';
+      h.className = tab === 'hist' ? activeCls : idleCls;
+      s.className = tab === 'scatter' ? activeCls : idleCls;
+      e.className = tab === 'err' ? activeCls : idleCls;
+      renderDistributionChart();
+    }
+    document.getElementById('dist-tab-hist').addEventListener('click', () => setDistChartTab('hist'));
+    document.getElementById('dist-tab-scatter').addEventListener('click', () => setDistChartTab('scatter'));
+    document.getElementById('dist-tab-err').addEventListener('click', () => setDistChartTab('err'));
+    document.getElementById('dist-group-filter').addEventListener('change', (e) => {
+      appState.distGroupFilter = e.target.value;
+      renderDistributionChart();
+    });
+
+    function calcErrRatePct(trials) {
+      if (!trials.length) return 0;
+      const errs = trials.filter((t) => !t.correct).length;
+      return Number(((errs / trials.length) * 100).toFixed(1));
+    }
+
+    function renderTeacherDashboard() {
+      const mode = appState.teacherFilterMode;
+      const filtered = appState.roomResults.filter((r) => r.gameType === mode);
+      const t = i18n[currentLang];
+
+      document.getElementById('legend-low').textContent = mode === 'stove'
+        ? (currentLang === 'zh' ? '低相容性 (6線性)' : 'Low Compat (Linear)')
+        : (currentLang === 'zh' ? '不相容 (Incongruent)' : 'Incongruent');
+      document.getElementById('legend-high').textContent = mode === 'stove'
+        ? (currentLang === 'zh' ? '高相容性 (2×3)' : 'High Compat (2×3)')
+        : (currentLang === 'zh' ? '相容 (Congruent)' : 'Congruent');
+
+      // Group stats
+      const groupStats = [];
+      let activeGroups = 0;
+      let maxRT = 100;
+
+      for (let g = 1; g <= appState.groupCount; g++) {
+        const items = filtered.filter((r) => Number(r.group) === g);
+        if (items.length > 0) activeGroups++;
+        const lowRT = avg(items.map((i) => i.lowRT));
+        const highRT = avg(items.map((i) => i.highRT));
+        const benefit = items.length ? lowRT - highRT : 0;
+        const acc = avg(items.map((i) => i.accuracy));
+        const errRate = items.length ? Number((100 - acc).toFixed(1)) : 0;
+        if (lowRT > maxRT) maxRT = lowRT;
+        if (highRT > maxRT) maxRT = highRT;
+        groupStats.push({ group: g, n: items.length, lowRT, highRT, benefit, acc, errRate });
+      }
+
+      document.getElementById('kpi-total-val').textContent = String(filtered.length);
+      document.getElementById('kpi-groups-sub').textContent = currentLang === 'zh'
+        ? `● ${activeGroups} / ${appState.groupCount} 組參與`
+        : `● ${activeGroups} / ${appState.groupCount} Groups`;
+
+      const classMeanRT = filtered.length ? avg(filtered.map((r) => r.avgRT || Math.round((r.lowRT + r.highRT) / 2))) : null;
+      document.getElementById('kpi-meanrt-val').textContent = classMeanRT !== null ? `${classMeanRT} ms` : '-- ms';
+
+      const classBenefit = filtered.length ? avg(filtered.map((r) => r.benefitMs)) : null;
+      document.getElementById('kpi-benefit-val').textContent = classBenefit !== null ? `${classBenefit >= 0 ? '+' : ''}${classBenefit} ms` : '-- ms';
+
+      // Class Error Rate KPI
+      const allTrials = [];
+      filtered.forEach((sub) => {
+        if (Array.isArray(sub.trials)) sub.trials.forEach((tr) => allTrials.push(tr));
+      });
+      if (filtered.length) {
+        const overallErr = allTrials.length
+          ? calcErrRatePct(allTrials)
+          : Number((100 - avg(filtered.map((r) => r.accuracy))).toFixed(1));
+        const incompatErr = calcErrRatePct(allTrials.filter((tr) => tr.condition === 'incompat'));
+        const compatErr = calcErrRatePct(allTrials.filter((tr) => tr.condition === 'compat'));
+        const diffErr = Number((incompatErr - compatErr).toFixed(1));
+        document.getElementById('kpi-error-val').textContent = `${overallErr}%`;
+        const lbl = mode === 'stove'
+          ? (currentLang === 'zh' ? '低相容' : 'Low Compat')
+          : (currentLang === 'zh' ? '不相容' : 'Incompat');
+        document.getElementById('kpi-error-sub').textContent = allTrials.length
+          ? `${lbl} ${diffErr >= 0 ? '+' : ''}${diffErr}%`
+          : '--';
+      } else {
+        document.getElementById('kpi-error-val').textContent = '--%';
+        document.getElementById('kpi-error-sub').textContent = '--';
+      }
+
+      // Group Bar Chart
+      const chartEl = document.getElementById('teacher-bar-chart');
+      if (filtered.length === 0) {
+        chartEl.innerHTML = `<div class="py-10 text-center text-sm font-semibold text-slate-500">${t.noDataYet}</div>`;
+      } else {
+        chartEl.innerHTML = groupStats.map((gs) => {
+          const lowPct = gs.n ? Math.max(6, Math.round((gs.lowRT / maxRT) * 100)) : 0;
+          const highPct = gs.n ? Math.max(6, Math.round((gs.highRT / maxRT) * 100)) : 0;
+          return `
+            <div class="p-3.5 rounded-2xl bg-slate-950 border border-slate-800">
+              <div class="flex items-center justify-between mb-2">
+                <div class="flex items-center gap-2">
+                  <span class="px-2.5 py-0.5 rounded-lg border text-xs font-extrabold ${GROUP_COLORS[(gs.group - 1) % GROUP_COLORS.length]}">${t.groupName(gs.group)}</span>
+                  <span class="text-[11px] font-bold text-slate-400">N = ${gs.n}</span>
+                </div>
+                <div class="text-xs font-extrabold ${gs.n ? 'text-teal-400' : 'text-slate-600'}">
+                  ${gs.n ? `Δ ${gs.benefit >= 0 ? '+' : ''}${gs.benefit} ms • <span class="text-rose-400">${currentLang === 'zh' ? '錯誤率' : 'Err'} ${gs.errRate}%</span>` : '--'}
+                </div>
+              </div>
+              <div class="space-y-1.5">
+                <div class="flex items-center gap-2">
+                  <div class="w-full h-3 bg-slate-800 rounded-full overflow-hidden">
+                    <div class="h-full bg-rose-500 rounded-full transition-all duration-500" style="width:${lowPct}%"></div>
+                  </div>
+                  <span class="w-16 text-right text-xs font-bold text-rose-400 shrink-0">${gs.n ? gs.lowRT + ' ms' : '-'}</span>
+                </div>
+                <div class="flex items-center gap-2">
+                  <div class="w-full h-3 bg-slate-800 rounded-full overflow-hidden">
+                    <div class="h-full bg-teal-400 rounded-full transition-all duration-500" style="width:${highPct}%"></div>
+                  </div>
+                  <span class="w-16 text-right text-xs font-bold text-teal-400 shrink-0">${gs.n ? gs.highRT + ' ms' : '-'}</span>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      renderLeaderboard();
+      renderErrorAnalyticsCharts(filtered, groupStats, allTrials);
+      renderDistributionChart();
+    }
+
+    function renderErrorAnalyticsCharts(filtered, groupStats, allTrials) {
+      const mode = appState.teacherFilterMode;
+      const condEmpty = document.getElementById('err-cond-empty');
+      const grpEmpty = document.getElementById('err-group-empty');
+
+      if (appState.errCondChartInstance) {
+        appState.errCondChartInstance.destroy();
+        appState.errCondChartInstance = null;
+      }
+      if (appState.errGroupChartInstance) {
+        appState.errGroupChartInstance.destroy();
+        appState.errGroupChartInstance = null;
+      }
+
+      if (!filtered.length || typeof Chart === 'undefined') {
+        condEmpty.classList.remove('hidden');
+        grpEmpty.classList.remove('hidden');
+        return;
+      }
+      condEmpty.classList.add('hidden');
+      grpEmpty.classList.add('hidden');
+
+      const tickColor = '#94a3b8';
+      const gridColor = 'rgba(148, 163, 184, 0.12)';
+
+      // 1. Error Rate by Condition
+      let condLabels = [];
+      let condValues = [];
+      let condColors = [];
+
+      if (mode === 'stove') {
+        const lowErr = calcErrRatePct(allTrials.filter((tr) => tr.condition === 'incompat'));
+        const highErr = calcErrRatePct(allTrials.filter((tr) => tr.condition === 'compat'));
+        const noDecoyErr = calcErrRatePct(allTrials.filter((tr) => !tr.hasDistractor));
+        const decoyErr = calcErrRatePct(allTrials.filter((tr) => tr.hasDistractor));
+        condLabels = currentLang === 'zh'
+          ? ['低相容 (6線性)', '高相容 (2×3)', '無干擾火源', '有干擾微火']
+          : ['Low Compat', 'High Compat', 'No Decoy', 'With Decoy'];
+        condValues = [lowErr, highErr, noDecoyErr, decoyErr];
+        condColors = ['#f43f5e', '#2dd4bf', '#38bdf8', '#f59e0b'];
+      } else {
+        const compatErr = calcErrRatePct(allTrials.filter((tr) => tr.condition === 'compat'));
+        const neutralErr = calcErrRatePct(allTrials.filter((tr) => tr.condition === 'neutral'));
+        const incompatErr = calcErrRatePct(allTrials.filter((tr) => tr.condition === 'incompat'));
+        const arrCongErr = calcErrRatePct(allTrials.filter((tr) => tr.hasDistractor && tr.arrowCongruent === true));
+        const arrIncongErr = calcErrRatePct(allTrials.filter((tr) => tr.hasDistractor && tr.arrowCongruent === false));
+        condLabels = currentLang === 'zh'
+          ? ['空間相容', '中央中性', '空間不相容', '大箭頭一致', '大箭頭衝突']
+          : ['Compat', 'Neutral', 'Incompat', 'Arrow Cong', 'Arrow Incong'];
+        condValues = [compatErr, neutralErr, incompatErr, arrCongErr, arrIncongErr];
+        condColors = ['#2dd4bf', '#94a3b8', '#f43f5e', '#38bdf8', '#f97316'];
+      }
+
+      appState.errCondChartInstance = new Chart(document.getElementById('err-cond-canvas').getContext('2d'), {
+        type: 'bar',
+        data: {
+          labels: condLabels,
+          datasets: [{
+            label: currentLang === 'zh' ? '錯誤率 (%)' : 'Error Rate (%)',
+            data: condValues,
+            backgroundColor: condColors,
+            borderRadius: 8
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { color: tickColor, font: { size: 11, weight: 'bold' } }, grid: { display: false } },
+            y: {
+              beginAtZero: true,
+              suggestedMax: 30,
+              ticks: { color: tickColor, callback: (v) => v + '%' },
+              grid: { color: gridColor }
+            }
+          }
+        }
+      });
+
+      // 2. Error Rate by Group
+      const activeGs = groupStats.filter((g) => g.n > 0);
+      appState.errGroupChartInstance = new Chart(document.getElementById('err-group-canvas').getContext('2d'), {
+        type: 'bar',
+        data: {
+          labels: activeGs.map((g) => i18n[currentLang].groupName(g.group)),
+          datasets: [{
+            label: currentLang === 'zh' ? '組平均錯誤率 (%)' : 'Group Error Rate (%)',
+            data: activeGs.map((g) => g.errRate),
+            backgroundColor: activeGs.map((g) => g.errRate >= 15 ? '#f43f5e' : g.errRate >= 8 ? '#f59e0b' : '#2dd4bf'),
+            borderRadius: 8
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { color: tickColor, font: { size: 11, weight: 'bold' } }, grid: { display: false } },
+            y: {
+              beginAtZero: true,
+              suggestedMax: 30,
+              ticks: { color: tickColor, callback: (v) => v + '%' },
+              grid: { color: gridColor }
+            }
+          }
+        }
+      });
+    }
+
+    function renderLeaderboard() {
+      const mode = appState.teacherFilterMode;
+      const filtered = appState.roomResults.filter((r) => r.gameType === mode);
+      const thead = document.getElementById('lb-thead');
+      const tbody = document.getElementById('lb-tbody');
+      const t = i18n[currentLang];
+
+      if (appState.leaderboardTab === 'individual') {
+        thead.innerHTML = `
+          <tr class="border-b border-slate-800 text-xs font-extrabold text-slate-400 uppercase">
+            <th class="py-2.5 px-3">${currentLang === 'zh' ? '排名' : 'Rank'}</th>
+            <th class="py-2.5 px-3">${currentLang === 'zh' ? '學生' : 'Student'}</th>
+            <th class="py-2.5 px-3">${currentLang === 'zh' ? '組別' : 'Group'}</th>
+            <th class="py-2.5 px-3 text-right">${currentLang === 'zh' ? '平均 RT' : 'Avg RT'}</th>
+            <th class="py-2.5 px-3 text-right">${currentLang === 'zh' ? '錯誤率' : 'Error %'}</th>
+            <th class="py-2.5 px-3 text-right">${currentLang === 'zh' ? '相容效益' : 'Effect'}</th>
+            <th class="py-2.5 px-3 text-right">IES ↓</th>
+          </tr>
+        `;
+
+        if (!filtered.length) {
+          tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-500 text-xs">${t.noDataYet}</td></tr>`;
+          return;
+        }
+
+        const ranked = filtered.map((r) => {
+          const avgRT = r.avgRT || Math.round((r.lowRT + r.highRT) / 2);
+          const ies = r.ies || calcIES(avgRT, r.accuracy);
+          const errRate = r.errorRate !== undefined ? r.errorRate : Number((100 - r.accuracy).toFixed(1));
+          const disqualified = r.accuracy < 50;
+          return { ...r, avgRT, ies, errRate, disqualified };
+        }).sort((a, b) => {
+          if (a.disqualified !== b.disqualified) return a.disqualified ? 1 : -1;
+          return a.ies - b.ies;
+        }).slice(0, 12);
+
+        tbody.innerHTML = ranked.map((r, i) => {
+          const medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `#${i + 1}`;
+          const gClass = GROUP_COLORS[(Number(r.group) - 1) % GROUP_COLORS.length];
+          const errBadge = r.errRate >= 15
+            ? 'bg-rose-500/20 text-rose-300 border-rose-500/30'
+            : r.errRate >= 8
+              ? 'bg-amber-500/20 text-amber-300 border-amber-500/30'
+              : 'bg-teal-500/20 text-teal-300 border-teal-500/30';
+          return `
+            <tr class="hover:bg-slate-800/40 ${r.disqualified ? 'opacity-50' : ''}">
+              <td class="py-3 px-3 font-black text-base">${medal}</td>
+              <td class="py-3 px-3 font-bold text-white">${r.nickname || 'Student'}</td>
+              <td class="py-3 px-3"><span class="px-2 py-0.5 rounded-lg border text-xs font-bold ${gClass}">${t.groupName(r.group)}</span></td>
+              <td class="py-3 px-3 text-right text-slate-300">${r.avgRT} ms</td>
+              <td class="py-3 px-3 text-right"><span class="px-2 py-0.5 rounded-lg border text-xs font-bold ${errBadge}">${r.errRate}%</span></td>
+              <td class="py-3 px-3 text-right text-indigo-300">${r.benefitMs >= 0 ? '+' : ''}${r.benefitMs} ms</td>
+              <td class="py-3 px-3 text-right font-black text-teal-300">${r.ies}</td>
+            </tr>
+          `;
+        }).join('');
+      } else {
+        // Group Ranking
+        thead.innerHTML = `
+          <tr class="border-b border-slate-800 text-xs font-extrabold text-slate-400 uppercase">
+            <th class="py-2.5 px-3">${currentLang === 'zh' ? '排名' : 'Rank'}</th>
+            <th class="py-2.5 px-3">${currentLang === 'zh' ? '組別' : 'Group'}</th>
+            <th class="py-2.5 px-3 text-center">N</th>
+            <th class="py-2.5 px-3 text-right">${currentLang === 'zh' ? '組平均 RT' : 'Avg RT'}</th>
+            <th class="py-2.5 px-3 text-right">${currentLang === 'zh' ? '組錯誤率' : 'Error %'}</th>
+            <th class="py-2.5 px-3 text-right">${currentLang === 'zh' ? '相容效益' : 'Benefit'}</th>
+            <th class="py-2.5 px-3 text-right">${currentLang === 'zh' ? '組平均 IES ↓' : 'Avg IES ↓'}</th>
+          </tr>
+        `;
+
+        const groups = [];
+        for (let g = 1; g <= appState.groupCount; g++) {
+          const items = filtered.filter((r) => Number(r.group) === g);
+          if (!items.length) continue;
+          const avgRT = avg(items.map((r) => r.avgRT || Math.round((r.lowRT + r.highRT) / 2)));
+          const acc = avg(items.map((r) => r.accuracy));
+          const errRate = Number((100 - acc).toFixed(1));
+          const benefit = avg(items.map((r) => r.benefitMs));
+          const ies = avg(items.map((r) => r.ies || calcIES(r.avgRT || Math.round((r.lowRT + r.highRT) / 2), r.accuracy)));
+          groups.push({ group: g, n: items.length, avgRT, acc, errRate, benefit, ies });
+        }
+        groups.sort((a, b) => a.ies - b.ies);
+
+        if (!groups.length) {
+          tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-500 text-xs">${t.noDataYet}</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = groups.map((gs, i) => {
+          const medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `#${i + 1}`;
+          const gClass = GROUP_COLORS[(gs.group - 1) % GROUP_COLORS.length];
+          const errBadge = gs.errRate >= 15
+            ? 'bg-rose-500/20 text-rose-300 border-rose-500/30'
+            : gs.errRate >= 8
+              ? 'bg-amber-500/20 text-amber-300 border-amber-500/30'
+              : 'bg-teal-500/20 text-teal-300 border-teal-500/30';
+          return `
+            <tr class="hover:bg-slate-800/40">
+              <td class="py-3 px-3 font-black text-base">${medal}</td>
+              <td class="py-3 px-3"><span class="px-2.5 py-0.5 rounded-lg border text-xs font-extrabold ${gClass}">${t.groupName(gs.group)}</span></td>
+              <td class="py-3 px-3 text-center text-slate-300">${gs.n}</td>
+              <td class="py-3 px-3 text-right text-slate-300">${gs.avgRT} ms</td>
+              <td class="py-3 px-3 text-right"><span class="px-2 py-0.5 rounded-lg border text-xs font-bold ${errBadge}">${gs.errRate}%</span></td>
+              <td class="py-3 px-3 text-right text-indigo-300">${gs.benefit >= 0 ? '+' : ''}${gs.benefit} ms</td>
+              <td class="py-3 px-3 text-right font-black text-teal-300">${gs.ies}</td>
+            </tr>
+          `;
+        }).join('');
+      }
+    }
+
+    function renderDistributionChart() {
+      const mode = appState.teacherFilterMode;
+      const gFilter = appState.distGroupFilter;
+      const filtered = appState.roomResults.filter((r) =>
+        r.gameType === mode && (gFilter === 'all' || Number(r.group) === Number(gFilter))
+      );
+
+      // Flatten per-trial data
+      const allTrials = [];
+      filtered.forEach((sub) => {
+        if (Array.isArray(sub.trials)) {
+          sub.trials.forEach((tr) => allTrials.push(tr));
+        }
+      });
+
+      const compatRTs = allTrials.filter((t) => t.correct && t.condition === 'compat').map((t) => t.rt);
+      const incompatRTs = allTrials.filter((t) => t.correct && t.condition === 'incompat').map((t) => t.rt);
+
+      document.getElementById('dist-stat-high-val').textContent = compatRTs.length
+        ? `${median(compatRTs)} / ${avg(compatRTs)} ms` : '--';
+      document.getElementById('dist-stat-low-val').textContent = incompatRTs.length
+        ? `${median(incompatRTs)} / ${avg(incompatRTs)} ms` : '--';
+      document.getElementById('dist-stat-sd-val').textContent = (compatRTs.length || incompatRTs.length)
+        ? `${stdDev(compatRTs)} / ${stdDev(incompatRTs)} ms` : '--';
+      document.getElementById('dist-stat-count-val').textContent = String(allTrials.length);
+
+      const overlay = document.getElementById('dist-empty-overlay');
+      if (appState.rtChartInstance) {
+        appState.rtChartInstance.destroy();
+        appState.rtChartInstance = null;
+      }
+
+      if (!allTrials.length || typeof Chart === 'undefined') {
+        overlay.classList.remove('hidden');
+        overlay.textContent = i18n[currentLang].noDataYet;
+        return;
+      }
+      overlay.classList.add('hidden');
+
+      const ctx = document.getElementById('rt-dist-canvas').getContext('2d');
+      const commonTextColor = '#94a3b8';
+      const gridColor = 'rgba(148, 163, 184, 0.12)';
+
+      if (appState.distChartTab === 'hist') {
+        const bins = [
+          { label: '<300', min: 0, max: 300 },
+          { label: '300-450', min: 300, max: 450 },
+          { label: '450-600', min: 450, max: 600 },
+          { label: '600-750', min: 600, max: 750 },
+          { label: '750-900', min: 750, max: 900 },
+          { label: '900-1100', min: 900, max: 1100 },
+          { label: '1100-1400', min: 1100, max: 1400 },
+          { label: '1400+', min: 1400, max: Infinity }
+        ];
+        const compatCounts = bins.map((b) => compatRTs.filter((v) => v >= b.min && v < b.max).length);
+        const incompatCounts = bins.map((b) => incompatRTs.filter((v) => v >= b.min && v < b.max).length);
+
+        appState.rtChartInstance = new Chart(ctx, {
+          type: 'bar',
+          data: {
+            labels: bins.map((b) => b.label + ' ms'),
+            datasets: [
+              {
+                label: currentLang === 'zh' ? '高相容 (Compatible)' : 'Compatible',
+                data: compatCounts,
+                backgroundColor: 'rgba(45, 212, 191, 0.78)',
+                borderColor: '#2dd4bf',
+                borderWidth: 1,
+                borderRadius: 6
+              },
+              {
+                label: currentLang === 'zh' ? '低相容 (Incompatible)' : 'Incompatible',
+                data: incompatCounts,
+                backgroundColor: 'rgba(244, 63, 94, 0.78)',
+                borderColor: '#f43f5e',
+                borderWidth: 1,
+                borderRadius: 6
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { labels: { color: '#e2e8f0', font: { weight: 'bold' } } }
+            },
+            scales: {
+              x: { ticks: { color: commonTextColor }, grid: { color: gridColor } },
+              y: {
+                beginAtZero: true,
+                ticks: { color: commonTextColor, precision: 0 },
+                grid: { color: gridColor },
+                title: { display: true, text: currentLang === 'zh' ? '試次數 (Count)' : 'Trials', color: commonTextColor }
+              }
+            }
+          }
+        });
+      } else if (appState.distChartTab === 'err') {
+        // Tab C: Per-Trial Error Rate % Bar Chart
+        const maxTrials = mode === 'stove' ? 36 : 32;
+        const labels = [];
+        const errRates = [];
+        const barColors = [];
+
+        for (let i = 1; i <= maxTrials; i++) {
+          labels.push(`#${i}`);
+          const subset = allTrials.filter((tr) => tr.idx === i);
+          const rate = calcErrRatePct(subset);
+          errRates.push(rate);
+          if (mode === 'stove') {
+            barColors.push(i <= 18 ? 'rgba(244, 63, 94, 0.8)' : 'rgba(45, 212, 191, 0.8)');
+          } else {
+            barColors.push(rate >= 18 ? 'rgba(244, 63, 94, 0.85)' : rate >= 10 ? 'rgba(245, 158, 11, 0.85)' : 'rgba(45, 212, 191, 0.8)');
+          }
+        }
+
+        appState.rtChartInstance = new Chart(ctx, {
+          type: 'bar',
+          data: {
+            labels,
+            datasets: [{
+              label: currentLang === 'zh' ? '單題錯誤率 (%)' : 'Per-Trial Error Rate (%)',
+              data: errRates,
+              backgroundColor: barColors,
+              borderRadius: 4
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { labels: { color: '#e2e8f0', font: { weight: 'bold' } } }
+            },
+            scales: {
+              x: { ticks: { color: commonTextColor, font: { size: 10 } }, grid: { display: false } },
+              y: {
+                beginAtZero: true,
+                suggestedMax: 40,
+                ticks: { color: commonTextColor, callback: (v) => v + '%' },
+                grid: { color: gridColor },
+                title: { display: true, text: currentLang === 'zh' ? '錯誤率 (%)' : 'Error Rate (%)', color: commonTextColor }
+              }
+            }
+          }
+        });
+      } else {
+        // Tab B: Trial-by-Trial Scatter & Class Mean Trend Line
+        const maxTrials = mode === 'stove' ? 36 : 32;
+        const compatPts = [];
+        const incompatPts = [];
+        const otherPts = [];
+        const byTrialIdx = {};
+
+        allTrials.forEach((tr) => {
+          const x = tr.idx;
+          const y = Math.min(tr.rt, 2500);
+          if (!tr.correct || tr.condition === 'neutral') {
+            otherPts.push({ x, y });
+          } else if (tr.condition === 'compat') {
+            compatPts.push({ x, y });
+          } else {
+            incompatPts.push({ x, y });
+          }
+          if (tr.correct) {
+            if (!byTrialIdx[x]) byTrialIdx[x] = [];
+            byTrialIdx[x].push(y);
+          }
+        });
+
+        const trendPts = [];
+        for (let i = 1; i <= maxTrials; i++) {
+          if (byTrialIdx[i] && byTrialIdx[i].length) {
+            trendPts.push({ x: i, y: avg(byTrialIdx[i]) });
+          }
+        }
+
+        appState.rtChartInstance = new Chart(ctx, {
+          type: 'scatter',
+          data: {
+            datasets: [
+              {
+                label: currentLang === 'zh' ? '全班平均趨勢 (Mean)' : 'Class Mean Trend',
+                type: 'line',
+                data: trendPts,
+                borderColor: '#818cf8',
+                backgroundColor: '#818cf8',
+                borderWidth: 3,
+                pointRadius: 3,
+                tension: 0.25,
+                order: 0
+              },
+              {
+                label: currentLang === 'zh' ? '高相容 (Compat)' : 'Compatible',
+                data: compatPts,
+                backgroundColor: 'rgba(45, 212, 191, 0.55)',
+                pointRadius: 4,
+                order: 1
+              },
+              {
+                label: currentLang === 'zh' ? '低相容 (Incompat)' : 'Incompatible',
+                data: incompatPts,
+                backgroundColor: 'rgba(244, 63, 94, 0.55)',
+                pointRadius: 4,
+                order: 1
+              },
+              {
+                label: currentLang === 'zh' ? '中性 / 錯誤' : 'Neutral / Error',
+                data: otherPts,
+                backgroundColor: 'rgba(251, 191, 36, 0.5)',
+                pointRadius: 3.5,
+                order: 2
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { labels: { color: '#e2e8f0', font: { weight: 'bold' } } }
+            },
+            scales: {
+              x: {
+                type: 'linear',
+                min: 1,
+                max: maxTrials,
+                ticks: { color: commonTextColor, stepSize: mode === 'stove' ? 6 : 4 },
+                grid: { color: gridColor },
+                title: { display: true, text: currentLang === 'zh' ? '題號 (Trial #)' : 'Trial #', color: commonTextColor }
+              },
+              y: {
+                beginAtZero: true,
+                ticks: { color: commonTextColor },
+                grid: { color: gridColor },
+                title: { display: true, text: 'RT (ms)', color: commonTextColor }
+              }
+            }
+          }
+        });
+      }
+    }
+
+    // Realistic Right-Skewed Mock Data Generator (+4 students with full per-trial arrays)
+    function generateMockSubmission(mode, groupNum, idx) {
+      const trials = [];
+      const skillOffset = (Math.random() - 0.5) * 140;
+      const total = mode === 'stove' ? 36 : 32;
+
+      for (let i = 1; i <= total; i++) {
+        let condition = 'compat';
+        let hasDistractor = false;
+        let arrowDir = '';
+        let arrowCongruent = null;
+        let baseRT = 450;
+        let errProb = 0.04;
+
+        if (mode === 'stove') {
+          const isPhase1 = i <= 18;
+          condition = isPhase1 ? 'incompat' : 'compat';
+          hasDistractor = Math.random() < 0.42;
+          const learning = isPhase1 ? (18 - i) * 10 : (36 - i) * 5;
+          baseRT = (isPhase1 ? 880 : 440) + learning + (hasDistractor ? 95 : 0);
+          errProb = (isPhase1 ? 0.16 : 0.03) + (hasDistractor ? 0.05 : 0);
+        } else {
+          const mod = i % 8;
+          condition = mod < 3 ? 'compat' : mod < 6 ? 'incompat' : 'neutral';
+          hasDistractor = Math.random() < 0.65;
+          if (hasDistractor) {
+            arrowCongruent = Math.random() < 0.5;
+            arrowDir = Math.random() < 0.5 ? '←' : '→';
+          }
+          baseRT = (condition === 'incompat' ? 560 : condition === 'neutral' ? 490 : 440) + (hasDistractor && !arrowCongruent ? 65 : 0);
+          errProb = (condition === 'incompat' ? 0.16 : condition === 'neutral' ? 0.07 : 0.04) + (hasDistractor && !arrowCongruent ? 0.06 : 0);
+        }
+
+        const skew = Math.pow(Math.random(), 2) * 260;
+        const rt = Math.max(220, Math.round(baseRT + skillOffset + skew));
+        const correct = Math.random() > errProb;
+
+        trials.push({ idx: i, condition, rt, correct, hasDistractor, arrowDir, arrowCongruent });
+      }
+
+      const lowTrials = trials.filter((t) => t.condition === 'incompat');
+      const highTrials = trials.filter((t) => t.condition === 'compat');
+      const lowC = lowTrials.filter((t) => t.correct);
+      const highC = highTrials.filter((t) => t.correct);
+      const allC = trials.filter((t) => t.correct);
+
+      const lowRT = avg(lowC.length ? lowC.map((t) => t.rt) : lowTrials.map((t) => t.rt));
+      const highRT = avg(highC.length ? highC.map((t) => t.rt) : highTrials.map((t) => t.rt));
+      const avgRT = avg(allC.length ? allC.map((t) => t.rt) : trials.map((t) => t.rt));
+      const accuracy = Math.round((allC.length / trials.length) * 100);
+      const errorRate = Number((100 - accuracy).toFixed(1));
+
+      const names = ['Alex', 'Mia', 'Leo', 'Chloe', 'Ethan', 'Yuki', 'Ken', 'Zoe'];
+      return {
+        roomCode: appState.roomCode,
+        group: groupNum,
+        nickname: `${names[Math.floor(Math.random() * names.length)]}_${Math.floor(10 + Math.random() * 89)}`,
+        gameType: mode,
+        lowRT,
+        highRT,
+        avgRT,
+        benefitMs: lowRT - highRT,
+        accuracy,
+        errorRate,
+        ies: calcIES(avgRT, accuracy),
+        trials,
+        timestamp: Date.now(),
+        userId: currentUser ? currentUser.uid : 'demo'
+      };
+    }
+
+    document.getElementById('btn-demo-data').addEventListener('click', async () => {
+      const mode = appState.teacherFilterMode;
+      const samples = [1, 2, 3, 4].map((idx) => {
+        const g = ((idx - 1) % appState.groupCount) + 1;
+        return generateMockSubmission(mode, g, idx);
+      });
+
+      if (firebaseReady && currentUser) {
+        try {
+          await Promise.all(samples.map((s) => addDoc(resultsCol(), s)));
+          showToast(currentLang === 'zh' ? '已新增 4 筆含逐題紀錄的模擬數據！' : 'Added 4 mock records with per-trial data!');
+        } catch (err) { console.error(err); }
+      } else {
+        appState.roomResults.push(...samples);
+        renderTeacherDashboard();
+        showToast(currentLang === 'zh' ? '已新增 4 筆本機模擬數據！' : 'Added 4 local mock records!');
+      }
+    });
+
+    // Export Summary CSV
+    document.getElementById('btn-export-summary-csv').addEventListener('click', () => {
+      const filtered = appState.roomResults.filter((r) => r.gameType === appState.teacherFilterMode);
+      if (!filtered.length) {
+        showToast(currentLang === 'zh' ? '目前沒有可匯出的數據' : 'No data to export');
+        return;
+      }
+      const headers = ['RoomCode', 'GameType', 'Group', 'Nickname', 'Low_Incompat_RT_ms', 'High_Compat_RT_ms', 'Avg_RT_ms', 'Benefit_ms', 'Accuracy_pct', 'ErrorRate_pct', 'IES', 'Timestamp'];
+      const rows = filtered.map((r) => [
+        r.roomCode, r.gameType, r.group, `"${(r.nickname || '').replace(/"/g, '""')}"`,
+        r.lowRT, r.highRT, r.avgRT || Math.round((r.lowRT + r.highRT) / 2), r.benefitMs, r.accuracy,
+        r.errorRate !== undefined ? r.errorRate : Number((100 - r.accuracy).toFixed(1)),
+        r.ies || '', new Date(r.timestamp).toISOString()
+      ].join(','));
+      downloadCSV('\uFEFF' + [headers.join(','), ...rows].join('\n'), `summary_${appState.roomCode}_${appState.teacherFilterMode}.csv`);
+    });
+
+    // Export Per-Trial Raw Data CSV
+    document.getElementById('btn-export-trials-csv').addEventListener('click', () => {
+      const filtered = appState.roomResults.filter((r) => r.gameType === appState.teacherFilterMode);
+      const rows = [];
+      filtered.forEach((r) => {
+        if (Array.isArray(r.trials)) {
+          r.trials.forEach((tr) => {
+            rows.push([
+              r.roomCode, r.gameType, r.group, `"${(r.nickname || '').replace(/"/g, '""')}"`,
+              tr.idx, tr.condition, tr.rt, tr.correct ? 1 : 0, tr.hasDistractor ? 1 : 0,
+              tr.arrowCongruent === null || tr.arrowCongruent === undefined ? '' : (tr.arrowCongruent ? 1 : 0)
+            ].join(','));
+          });
+        }
+      });
+      if (!rows.length) {
+        showToast(currentLang === 'zh' ? '目前沒有逐題原始數據' : 'No per-trial data to export');
+        return;
+      }
+      const headers = ['RoomCode', 'GameType', 'Group', 'Nickname', 'TrialIdx', 'Condition', 'RT_ms', 'Correct', 'HasDistractor', 'ArrowCongruent'];
+      downloadCSV('\uFEFF' + [headers.join(','), ...rows].join('\n'), `trials_${appState.roomCode}_${appState.teacherFilterMode}.csv`);
+    });
+
+    function downloadCSV(content, filename) {
+      const blob = new Blob([content], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    // Reset Room Data
+    document.getElementById('btn-reset-room').addEventListener('click', () => {
+      openModal({
+        title: currentLang === 'zh' ? '清空本房間所有紀錄？' : 'Clear Room Records?',
+        desc: currentLang === 'zh' ? '此操作將會刪除本房間目前所有的學生提交紀錄，且無法復原。' : 'This will permanently delete all student submissions in this room.',
+        showInput: false,
+        onConfirm: async () => {
+          if (firebaseReady && currentUser) {
+            try {
+              const toDelete = appState.roomResults.filter((r) => r.id);
+              await Promise.all(toDelete.map((r) => deleteDoc(resultDoc(r.id))));
+              showToast(currentLang === 'zh' ? '已清空房間紀錄' : 'Room records cleared');
+            } catch (err) { console.error(err); }
+          } else {
+            appState.roomResults = [];
+            renderTeacherDashboard();
+          }
+        }
+      });
+    });
+
+    /* =========================================================
+     * 8. STUDENT GAME MODE SWITCHING & SAVE RESULT
+     * ========================================================= */
+    function switchStudentGameMode(mode) {
+      appState.studentGameMode = mode;
+      clearTimeout(stoveState.isiTimer);
+      clearTimeout(simonState.isiTimer);
+      stoveState.active = false;
+      simonState.active = false;
+
+      document.getElementById('student-results').classList.add('hidden');
+      document.getElementById('student-mode-tabs').classList.remove('hidden');
+
+      const tabStove = document.getElementById('tab-stove');
+      const tabSimon = document.getElementById('tab-simon');
+
+      if (mode === 'stove') {
+        document.getElementById('panel-stove').classList.remove('hidden');
+        document.getElementById('panel-simon').classList.add('hidden');
+        document.getElementById('stove-intro').classList.remove('hidden');
+        document.getElementById('stove-transition').classList.add('hidden');
+        document.getElementById('stove-play').classList.add('hidden');
+        tabStove.className = 'py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 bg-indigo-600 text-white shadow-sm';
+        tabSimon.className = 'py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 text-slate-400 hover:text-white';
+      } else {
+        document.getElementById('panel-simon').classList.remove('hidden');
+        document.getElementById('panel-stove').classList.add('hidden');
+        document.getElementById('simon-intro').classList.remove('hidden');
+        document.getElementById('simon-play').classList.add('hidden');
+        tabSimon.className = 'py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 bg-indigo-600 text-white shadow-sm';
+        tabStove.className = 'py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 text-slate-400 hover:text-white';
+      }
+    }
+
+    document.getElementById('tab-stove').addEventListener('click', () => switchStudentGameMode('stove'));
+    document.getElementById('tab-simon').addEventListener('click', () => switchStudentGameMode('simon'));
+
+    async function saveAndShowStudentResults(payload) {
+      appState.lastResult = payload;
+      document.getElementById('panel-stove').classList.add('hidden');
+      document.getElementById('panel-simon').classList.add('hidden');
+      document.getElementById('student-mode-tabs').classList.remove('hidden');
+      document.getElementById('student-results').classList.remove('hidden');
+
+      const isStove = payload.gameType === 'stove';
+      document.getElementById('res-title').textContent = isStove
+        ? (currentLang === 'zh' ? '🔥 六口爐空間相容性結果' : '🔥 6-Burner Stove Results')
+        : (currentLang === 'zh' ? '⚡ 多重賽門效應結果' : '⚡ Multi-Cue Simon Results');
+
+      document.getElementById('res-benefit-label').textContent = isStove
+        ? (currentLang === 'zh' ? '空間相容性效益 (Δ ms)' : 'Compatibility Benefit')
+        : (currentLang === 'zh' ? '賽門效應 (不相容 − 相容)' : 'Simon Effect (Δ ms)');
+
+      document.getElementById('res-benefit-val').textContent = `${payload.benefitMs >= 0 ? '+' : ''}${payload.benefitMs} ms`;
+      const pct = payload.lowRT > 0 ? Math.round((payload.benefitMs / payload.lowRT) * 100) : 0;
+      document.getElementById('res-benefit-sub').textContent = currentLang === 'zh'
+        ? (payload.benefitMs >= 0 ? `高相容快了 ${pct}%！` : `無顯著延遲`)
+        : (payload.benefitMs >= 0 ? `${pct}% faster!` : `No delay`);
+
+      document.getElementById('res-ies-val').textContent = String(payload.ies);
+
+      document.getElementById('res-low-label').textContent = isStove
+        ? (currentLang === 'zh' ? '低相容性 (6線性亂序)' : 'Low Compat (6 Linear)')
+        : (currentLang === 'zh' ? '不相容 (Incongruent)' : 'Incongruent');
+      document.getElementById('res-high-label').textContent = isStove
+        ? (currentLang === 'zh' ? '高相容性 (2×3 對應)' : 'High Compat (2×3)')
+        : (currentLang === 'zh' ? '相容 (Congruent)' : 'Congruent');
+
+      document.getElementById('res-low-rt').textContent = `${payload.lowRT} ms`;
+      document.getElementById('res-low-acc').textContent = `${payload.lowAcc}%`;
+      document.getElementById('res-high-rt').textContent = `${payload.highRT} ms`;
+      document.getElementById('res-high-acc').textContent = `${payload.highAcc}%`;
+
+      const maxRT = Math.max(payload.lowRT, payload.highRT, 1);
+      setTimeout(() => {
+        document.getElementById('res-low-bar').style.width = `${Math.round((payload.lowRT / maxRT) * 100)}%`;
+        document.getElementById('res-high-bar').style.width = `${Math.round((payload.highRT / maxRT) * 100)}%`;
+      }, 60);
+
+      document.getElementById('btn-other-mode-text').textContent = isStove
+        ? (currentLang === 'zh' ? '玩多重賽門效應' : 'Try Multi-Cue Simon')
+        : (currentLang === 'zh' ? '玩六口爐危機' : 'Try 6-Burner Stove');
+
+      const syncBadge = document.getElementById('sync-status-badge');
+      if (!appState.isSolo && appState.roomCode && firebaseReady && currentUser) {
+        syncBadge.innerHTML = `✓ <span>${i18n[currentLang].syncedText}</span>`;
+        syncBadge.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-teal-500/20 text-teal-300 text-xs font-bold';
+        try {
+          await addDoc(resultsCol(), {
+            roomCode: appState.roomCode,
+            group: appState.selectedGroup,
+            nickname: appState.nickname,
+            gameType: payload.gameType,
+            lowRT: payload.lowRT,
+            highRT: payload.highRT,
+            avgRT: payload.avgRT,
+            benefitMs: payload.benefitMs,
+            accuracy: payload.accuracy,
+            errorRate: Number((100 - payload.accuracy).toFixed(1)),
+            ies: payload.ies,
+            trials: payload.trials,
+            timestamp: Date.now(),
+            userId: currentUser.uid
+          });
+        } catch (err) { console.error('Save result error:', err); }
+        updateLiveComparisonBox();
+      } else {
+        syncBadge.innerHTML = `🎯 <span>${i18n[currentLang].soloText}</span>`;
+        syncBadge.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-800 text-slate-400 text-xs font-bold';
+        document.getElementById('live-comparison-box').classList.add('hidden');
+      }
+    }
+
+    function updateLiveComparisonBox() {
+      const box = document.getElementById('live-comparison-box');
+      if (appState.isSolo || !appState.lastResult) {
+        box.classList.add('hidden');
+        return;
+      }
+      box.classList.remove('hidden');
+      const mode = appState.lastResult.gameType;
+      const allMode = appState.roomResults.filter((r) => r.gameType === mode);
+      const myGroupItems = allMode.filter((r) => Number(r.group) === appState.selectedGroup);
+
+      const youVal = appState.lastResult.benefitMs;
+      const groupVal = myGroupItems.length ? avg(myGroupItems.map((r) => r.benefitMs)) : youVal;
+      const classVal = allMode.length ? avg(allMode.map((r) => r.benefitMs)) : youVal;
+
+      document.getElementById('live-comp-n').textContent = `N = ${allMode.length || 1}`;
+      document.getElementById('comp-group-label').textContent = i18n[currentLang].groupName(appState.selectedGroup);
+      document.getElementById('comp-you').textContent = `${youVal >= 0 ? '+' : ''}${youVal} ms`;
+      document.getElementById('comp-group').textContent = `${groupVal >= 0 ? '+' : ''}${groupVal} ms`;
+      document.getElementById('comp-class').textContent = `${classVal >= 0 ? '+' : ''}${classVal} ms`;
+    }
+
+    document.getElementById('btn-res-replay').addEventListener('click', () => {
+      if (appState.studentGameMode === 'stove') {
+        switchStudentGameMode('stove');
+        startStoveStage(1);
+      } else {
+        switchStudentGameMode('simon');
+        startSimon();
+      }
+    });
+
+    document.getElementById('btn-res-other-mode').addEventListener('click', () => {
+      switchStudentGameMode(appState.studentGameMode === 'stove' ? 'simon' : 'stove');
+    });
+
+    document.getElementById('btn-res-copy').addEventListener('click', () => {
+      const r = appState.lastResult;
+      if (!r) return;
+      const errRate = Number((100 - r.accuracy).toFixed(1));
+      const modeName = r.gameType === 'stove' ? '六口爐危機 (Stove)' : '多重賽門效應 (Simon)';
+      const summary = `[Spatial Compatibility Lab] ${modeName} | ${appState.nickname} | Avg RT: ${r.avgRT}ms | Benefit: ${r.benefitMs >= 0 ? '+' : ''}${r.benefitMs}ms | Error Rate: ${errRate}% | IES: ${r.ies}`;
+      copyText(summary);
+    });
+
+    /* =========================================================
+     * 9. GAME 1: 6-BURNER COMMERCIAL STOVE (36 TRIALS + DECOYS)
+     * Layout: 0(TL) 1(TC) 2(TR) / 3(BL) 4(BC) 5(BR)
+     * Phase 1 (18 trials): Linear scrambled knobs [2,5,0,4,1,3]
+     * Phase 2 (18 trials): 2x3 Spatial Grid [0,1,2,3,4,5]
+     * ========================================================= */
+    const stoveState = {
+      active: false,
+      stage: 1,
+      trials: [],
+      trialIndex: 0,
+      waitingResponse: false,
+      onsetTime: 0,
+      isiTimer: null,
+      allTrialsLog: []
+    };
+
+    function createMiniGridSVG(activeIdx) {
+      const coords = [
+        [6, 6], [16, 6], [26, 6],
+        [6, 16], [16, 16], [26, 16]
+      ];
+      const dots = coords.map(([cx, cy], i) => {
+        const isTarget = i === activeIdx;
+        return `<circle cx="${cx}" cy="${cy}" r="${isTarget ? 3.4 : 2.3}" fill="${isTarget ? '#fbbf24' : '#475569'}" />`;
+      }).join('');
+      return `<svg class="w-8 h-5 mb-1.5" viewBox="0 0 32 22">${dots}</svg>`;
+    }
+
+    function build6BurnerUI() {
+      const grid = document.getElementById('burner-grid');
+      grid.innerHTML = '';
+      for (let i = 0; i < 6; i++) {
+        const div = document.createElement('div');
+        div.id = `burner-${i}`;
+        div.className = 'aspect-square rounded-full bg-slate-950 border-4 border-slate-700 flex items-center justify-center relative shadow-inner';
+        div.innerHTML = `
+          <div class="w-3/4 h-3/4 rounded-full border-2 border-dashed border-slate-700/80 flex items-center justify-center">
+            <div class="w-1/2 h-1/2 rounded-full bg-slate-900 border border-slate-800"></div>
+          </div>
+          <!-- Dim Yellow Simmering Decoy -->
+          <div class="burner-decoy hidden absolute inset-2 rounded-full bg-amber-500/25 border-2 border-amber-400/60 flex items-center justify-center animate-simmer">
+            <div class="w-4 h-4 rounded-full bg-amber-400/70 blur-[1px]"></div>
+          </div>
+          <!-- Bright Red-Orange Boiling Alert Target -->
+          <div class="burner-alert hidden absolute inset-1 rounded-full bg-gradient-to-tr from-rose-600 via-orange-500 to-amber-300 shadow-[0_0_24px_rgba(244,63,94,0.85)] flex items-center justify-center animate-flame">
+            <span class="text-xl sm:text-2xl drop-shadow">🔥</span>
+          </div>
+        `;
+        grid.appendChild(div);
+      }
+
+      const linearEl = document.getElementById('knobs-linear');
+      const spatialEl = document.getElementById('knobs-spatial');
+      linearEl.innerHTML = '';
+      spatialEl.innerHTML = '';
+
+      // Scrambled linear mapping for Phase 1
+      const linearMapping = [2, 5, 0, 4, 1, 3];
+      linearMapping.forEach((burnerIdx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'stove-knob flex flex-col items-center justify-center py-2 px-1 rounded-2xl bg-slate-950 border-2 border-slate-700 shadow';
+        btn.innerHTML = `
+          ${createMiniGridSVG(burnerIdx)}
+          <div class="w-9 h-9 sm:w-11 sm:h-11 rounded-full bg-gradient-to-b from-slate-600 to-slate-800 border-2 border-slate-400 flex items-center justify-center">
+            <div class="w-1 h-3.5 bg-white rounded-full -translate-y-1"></div>
+          </div>
+        `;
+        btn.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          handleStoveKnobTap(burnerIdx, btn);
+        });
+        linearEl.appendChild(btn);
+      });
+
+      // Spatial 2x3 mapping for Phase 2: [0, 1, 2, 3, 4, 5]
+      [0, 1, 2, 3, 4, 5].forEach((burnerIdx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'stove-knob flex flex-col items-center justify-center py-2.5 px-2 rounded-2xl bg-slate-950 border-2 border-slate-700 shadow';
+        btn.innerHTML = `
+          <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-gradient-to-b from-slate-600 to-slate-800 border-2 border-slate-400 flex items-center justify-center">
+            <div class="w-1.5 h-4 bg-white rounded-full -translate-y-1"></div>
+          </div>
+        `;
+        btn.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          handleStoveKnobTap(burnerIdx, btn);
+        });
+        spatialEl.appendChild(btn);
+      });
+    }
+
+    function clearAllBurners() {
+      for (let i = 0; i < 6; i++) {
+        document.querySelector(`#burner-${i} .burner-alert`).classList.add('hidden');
+        document.querySelector(`#burner-${i} .burner-decoy`).classList.add('hidden');
+      }
+    }
+
+    function generateStovePhaseTrials() {
+      // 18 trials: each of 6 burners appears exactly 3 times, shuffled
+      const targets = shuffle([0,1,2,3,4,5, 0,1,2,3,4,5, 0,1,2,3,4,5]);
+      return targets.map((target) => {
+        const hasDistractor = Math.random() < 0.42;
+        const decoys = [];
+        if (hasDistractor) {
+          const others = shuffle([0,1,2,3,4,5].filter((x) => x !== target));
+          const count = Math.random() < 0.55 ? 1 : 2;
+          for (let k = 0; k < count; k++) decoys.push(others[k]);
+        }
+        return { target, decoys, hasDistractor };
+      });
+    }
+
+    function startStoveStage(stageNum) {
+      stoveState.active = true;
+      stoveState.stage = stageNum;
+      stoveState.trialIndex = 0;
+      stoveState.trials = generateStovePhaseTrials();
+      if (stageNum === 1) stoveState.allTrialsLog = [];
+
+      document.getElementById('student-mode-tabs').classList.add('hidden');
+      document.getElementById('stove-intro').classList.add('hidden');
+      document.getElementById('stove-transition').classList.add('hidden');
+      document.getElementById('stove-play').classList.remove('hidden');
+
+      const pill = document.getElementById('stove-stage-pill');
+      const linearEl = document.getElementById('knobs-linear');
+      const spatialEl = document.getElementById('knobs-spatial');
+
+      if (stageNum === 1) {
+        pill.textContent = i18n[currentLang].stage1Pill;
+        pill.className = 'px-2.5 py-1 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300';
+        linearEl.classList.remove('hidden');
+        spatialEl.classList.add('hidden');
+      } else {
+        pill.textContent = i18n[currentLang].stage2Pill;
+        pill.className = 'px-2.5 py-1 rounded-full text-xs font-bold bg-teal-500/20 text-teal-300';
+        linearEl.classList.add('hidden');
+        spatialEl.classList.remove('hidden');
+      }
+      nextStoveTrial();
+    }
+
+    function nextStoveTrial() {
+      clearAllBurners();
+      stoveState.waitingResponse = false;
+
+      if (stoveState.trialIndex >= stoveState.trials.length) {
+        finishStoveStage();
+        return;
+      }
+
+      document.getElementById('stove-trial-counter').textContent = `${stoveState.trialIndex + 1} / ${stoveState.trials.length}`;
+      document.getElementById('stove-progress').style.width = `${(stoveState.trialIndex / stoveState.trials.length) * 100}%`;
+
+      const isi = 400 + Math.floor(Math.random() * 250);
+      clearTimeout(stoveState.isiTimer);
+      stoveState.isiTimer = setTimeout(() => {
+        if (!stoveState.active) return;
+        const tr = stoveState.trials[stoveState.trialIndex];
+        tr.decoys.forEach((d) => {
+          document.querySelector(`#burner-${d} .burner-decoy`).classList.remove('hidden');
+        });
+        document.querySelector(`#burner-${tr.target} .burner-alert`).classList.remove('hidden');
+        stoveState.onsetTime = performance.now();
+        stoveState.waitingResponse = true;
+      }, isi);
+    }
+
+    function handleStoveKnobTap(clickedBurner, btnEl) {
+      if (!stoveState.waitingResponse) return;
+      stoveState.waitingResponse = false;
+
+      const rt = Math.round(performance.now() - stoveState.onsetTime);
+      const tr = stoveState.trials[stoveState.trialIndex];
+      const correct = clickedBurner === tr.target;
+
+      stoveState.allTrialsLog.push({
+        idx: (stoveState.stage === 1 ? 0 : 18) + stoveState.trialIndex + 1,
+        condition: stoveState.stage === 1 ? 'incompat' : 'compat',
+        rt,
+        correct,
+        hasDistractor: tr.hasDistractor
+      });
+
+      clearAllBurners();
+
+      const fb = document.getElementById('stove-feedback');
+      const t = i18n[currentLang];
+      if (correct) {
+        fb.textContent = `${t.feedbackCorrect} • ${rt} ms`;
+        fb.className = 'h-6 px-2.5 rounded-full text-xs font-bold flex items-center bg-teal-500/20 text-teal-300 opacity-100';
+        btnEl.classList.add('border-teal-400', 'bg-teal-950/60');
+        setTimeout(() => btnEl.classList.remove('border-teal-400', 'bg-teal-950/60'), 220);
+      } else {
+        vibrateError();
+        fb.textContent = t.feedbackWrong;
+        fb.className = 'h-6 px-2.5 rounded-full text-xs font-bold flex items-center bg-rose-500/20 text-rose-300 opacity-100';
+        btnEl.classList.add('animate-shake', 'border-rose-500', 'bg-rose-950/60');
+        setTimeout(() => btnEl.classList.remove('animate-shake', 'border-rose-500', 'bg-rose-950/60'), 320);
+      }
+
+      stoveState.trialIndex++;
+      document.getElementById('stove-progress').style.width = `${(stoveState.trialIndex / stoveState.trials.length) * 100}%`;
+      setTimeout(() => nextStoveTrial(), 95);
+    }
+
+    function finishStoveStage() {
+      stoveState.active = false;
+      document.getElementById('stove-play').classList.add('hidden');
+
+      if (stoveState.stage === 1) {
+        const s1 = stoveState.allTrialsLog.filter((r) => r.condition === 'incompat');
+        const c1 = s1.filter((r) => r.correct);
+        const avgRT = avg(c1.length ? c1.map((r) => r.rt) : s1.map((r) => r.rt));
+        const acc = Math.round((c1.length / s1.length) * 100);
+        document.getElementById('stove-stage1-summary').textContent = i18n[currentLang].stage1Summary(avgRT, acc);
+        document.getElementById('stove-transition').classList.remove('hidden');
+      } else {
+        const s1 = stoveState.allTrialsLog.filter((r) => r.condition === 'incompat');
+        const s2 = stoveState.allTrialsLog.filter((r) => r.condition === 'compat');
+        const c1 = s1.filter((r) => r.correct);
+        const c2 = s2.filter((r) => r.correct);
+        const allC = stoveState.allTrialsLog.filter((r) => r.correct);
+
+        const lowRT = avg(c1.length ? c1.map((r) => r.rt) : s1.map((r) => r.rt));
+        const highRT = avg(c2.length ? c2.map((r) => r.rt) : s2.map((r) => r.rt));
+        const avgRT = avg(allC.length ? allC.map((r) => r.rt) : stoveState.allTrialsLog.map((r) => r.rt));
+        const lowAcc = Math.round((c1.length / s1.length) * 100);
+        const highAcc = Math.round((c2.length / s2.length) * 100);
+        const accuracy = Math.round((allC.length / stoveState.allTrialsLog.length) * 100);
+
+        saveAndShowStudentResults({
+          gameType: 'stove',
+          lowRT,
+          highRT,
+          avgRT,
+          benefitMs: lowRT - highRT,
+          lowAcc,
+          highAcc,
+          accuracy,
+          ies: calcIES(avgRT, accuracy),
+          trials: stoveState.allTrialsLog
+        });
+      }
+    }
+
+    document.getElementById('btn-start-stove').addEventListener('click', () => startStoveStage(1));
+    document.getElementById('btn-start-stove-stage2').addEventListener('click', () => startStoveStage(2));
+
+    /* =========================================================
+     * 10. GAME 2: MULTI-CUE SIMON EFFECT (32 TRIALS)
+     * Cool (Blue Circle / Cyan Square) -> LEFT
+     * Warm (Orange Triangle / Red Diamond) -> RIGHT
+     * Positions: left | center (neutral) | right
+     * Arrow distractor (← / →) on ~50% of trials
+     * ========================================================= */
+    const simonState = {
+      active: false,
+      trials: [],
+      trialIndex: 0,
+      waitingResponse: false,
+      onsetTime: 0,
+      isiTimer: null,
+      allTrialsLog: []
+    };
+
+    function buildSimonTrials() {
+      // 32 trials: 12 compat, 12 incompat, 8 neutral
+      const coolShapes = ['blue-circle', 'cyan-square'];
+      const warmShapes = ['orange-triangle', 'red-diamond'];
+      const list = [];
+
+      for (let i = 0; i < 6; i++) {
+        list.push({ shape: coolShapes[i % 2], expected: 'left', pos: 'left', condition: 'compat' });
+        list.push({ shape: warmShapes[i % 2], expected: 'right', pos: 'right', condition: 'compat' });
+        list.push({ shape: coolShapes[i % 2], expected: 'left', pos: 'right', condition: 'incompat' });
+        list.push({ shape: warmShapes[i % 2], expected: 'right', pos: 'left', condition: 'incompat' });
+      }
+      for (let i = 0; i < 4; i++) {
+        list.push({ shape: coolShapes[i % 2], expected: 'left', pos: 'center', condition: 'neutral' });
+        list.push({ shape: warmShapes[i % 2], expected: 'right', pos: 'center', condition: 'neutral' });
+      }
+
+      const shuffled = shuffle(list);
+      return shuffled.map((tr, idx) => {
+        // ~65% of trials include an oversized directional arrow distractor, balanced congruent/incongruent
+        const hasDistractor = Math.random() < 0.65;
+        let arrowDir = '';
+        let arrowCongruent = null;
+        if (hasDistractor) {
+          arrowCongruent = Math.random() < 0.5;
+          if (tr.expected === 'left') {
+            arrowDir = arrowCongruent ? '←' : '→';
+          } else {
+            arrowDir = arrowCongruent ? '→' : '←';
+          }
+        }
+        return { ...tr, hasDistractor, arrowDir, arrowCongruent };
+      });
+    }
+
+    function createBigArrowSVG(arrowDir) {
+      if (!arrowDir) return '';
+      const isLeft = arrowDir === '←';
+      const pathD = isLeft
+        ? 'M34 10 L8 28 L34 46 L34 35 L72 35 L72 21 L34 21 Z'
+        : 'M46 10 L72 28 L46 46 L46 35 L8 35 L8 21 L46 21 Z';
+      return `
+        <svg class="w-16 h-12 sm:w-20 sm:h-14 drop-shadow-[0_3px_6px_rgba(0,0,0,0.85)] z-20 pointer-events-none" viewBox="0 0 80 56" fill="none">
+          <path d="${pathD}" fill="#ffffff" stroke="#0f172a" stroke-width="5" stroke-linejoin="round" />
+        </svg>`;
+    }
+
+    function renderSimonStimulusHTML(shape, arrowDir) {
+      const arrowSVG = createBigArrowSVG(arrowDir);
+
+      if (shape === 'blue-circle') {
+        return `<div class="w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-blue-500 ring-8 ring-blue-500/30 shadow-xl flex items-center justify-center animate-pop">${arrowSVG}</div>`;
+      }
+      if (shape === 'cyan-square') {
+        return `<div class="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl bg-cyan-400 ring-8 ring-cyan-400/30 shadow-xl flex items-center justify-center animate-pop">${arrowSVG}</div>`;
+      }
+      if (shape === 'orange-triangle') {
+        return `
+          <div class="relative w-28 h-28 sm:w-32 sm:h-32 flex items-center justify-center animate-pop">
+            <svg class="w-28 h-28 sm:w-32 sm:h-32 drop-shadow-xl" viewBox="0 0 100 100"><polygon points="50,6 96,90 4,90" fill="#f97316" stroke="#fed7aa" stroke-width="4"/></svg>
+            <div class="absolute inset-0 flex items-center justify-center pt-5">${arrowSVG}</div>
+          </div>`;
+      }
+      // red-diamond
+      return `
+        <div class="relative w-28 h-28 sm:w-32 sm:h-32 flex items-center justify-center animate-pop">
+          <svg class="w-28 h-28 sm:w-32 sm:h-32 drop-shadow-xl" viewBox="0 0 100 100"><polygon points="50,4 96,50 50,96 4,50" fill="#ef4444" stroke="#fecaca" stroke-width="4"/></svg>
+          <div class="absolute inset-0 flex items-center justify-center">${arrowSVG}</div>
+        </div>`;
+    }
+
+    function clearSimonZones() {
+      document.getElementById('simon-zone-left').innerHTML = '';
+      document.getElementById('simon-zone-right').innerHTML = '';
+      document.getElementById('simon-zone-center').innerHTML = `<span class="text-4xl font-light text-slate-700 select-none">+</span>`;
+    }
+
+    function startSimon() {
+      simonState.active = true;
+      simonState.trials = buildSimonTrials();
+      simonState.trialIndex = 0;
+      simonState.allTrialsLog = [];
+
+      document.getElementById('student-mode-tabs').classList.add('hidden');
+      document.getElementById('simon-intro').classList.add('hidden');
+      document.getElementById('simon-play').classList.remove('hidden');
+
+      nextSimonTrial();
+    }
+
+    function nextSimonTrial() {
+      clearSimonZones();
+      simonState.waitingResponse = false;
+
+      if (simonState.trialIndex >= simonState.trials.length) {
+        finishSimon();
+        return;
+      }
+
+      document.getElementById('simon-trial-counter').textContent = `${simonState.trialIndex + 1} / ${simonState.trials.length}`;
+      document.getElementById('simon-progress').style.width = `${(simonState.trialIndex / simonState.trials.length) * 100}%`;
+
+      const isi = 400 + Math.floor(Math.random() * 250);
+      clearTimeout(simonState.isiTimer);
+      simonState.isiTimer = setTimeout(() => {
+        if (!simonState.active) return;
+        const tr = simonState.trials[simonState.trialIndex];
+        const zoneId = tr.pos === 'left' ? 'simon-zone-left' : tr.pos === 'right' ? 'simon-zone-right' : 'simon-zone-center';
+        document.getElementById(zoneId).innerHTML = renderSimonStimulusHTML(tr.shape, tr.arrowDir);
+        simonState.onsetTime = performance.now();
+        simonState.waitingResponse = true;
+      }, isi);
+    }
+
+    function handleSimonResponse(side) {
+      if (!simonState.active || !simonState.waitingResponse) return;
+      simonState.waitingResponse = false;
+
+      const rt = Math.round(performance.now() - simonState.onsetTime);
+      const tr = simonState.trials[simonState.trialIndex];
+      const correct = side === tr.expected;
+
+      simonState.allTrialsLog.push({
+        idx: simonState.trialIndex + 1,
+        condition: tr.condition,
+        rt,
+        correct,
+        hasDistractor: tr.hasDistractor,
+        arrowDir: tr.arrowDir,
+        arrowCongruent: tr.arrowCongruent
+      });
+
+      clearSimonZones();
+
+      const fb = document.getElementById('simon-feedback');
+      const t = i18n[currentLang];
+      if (correct) {
+        fb.textContent = `${t.feedbackCorrect} • ${rt} ms`;
+        fb.className = 'h-6 px-2.5 rounded-full text-xs font-bold flex items-center bg-teal-500/20 text-teal-300 opacity-100';
+      } else {
+        vibrateError();
+        fb.textContent = t.feedbackWrong;
+        fb.className = 'h-6 px-2.5 rounded-full text-xs font-bold flex items-center bg-rose-500/20 text-rose-300 opacity-100';
+        const stage = document.getElementById('simon-stage');
+        stage.classList.add('animate-shake', 'border-rose-500/60');
+        setTimeout(() => stage.classList.remove('animate-shake', 'border-rose-500/60'), 320);
+      }
+
+      simonState.trialIndex++;
+      document.getElementById('simon-progress').style.width = `${(simonState.trialIndex / simonState.trials.length) * 100}%`;
+      setTimeout(() => nextSimonTrial(), 95);
+    }
+
+    function finishSimon() {
+      simonState.active = false;
+      document.getElementById('simon-play').classList.add('hidden');
+
+      const cong = simonState.allTrialsLog.filter((r) => r.condition === 'compat');
+      const incong = simonState.allTrialsLog.filter((r) => r.condition === 'incompat');
+      const congC = cong.filter((r) => r.correct);
+      const incongC = incong.filter((r) => r.correct);
+      const allC = simonState.allTrialsLog.filter((r) => r.correct);
+
+      const highRT = avg(congC.length ? congC.map((r) => r.rt) : cong.map((r) => r.rt));
+      const lowRT = avg(incongC.length ? incongC.map((r) => r.rt) : incong.map((r) => r.rt));
+      const avgRT = avg(allC.length ? allC.map((r) => r.rt) : simonState.allTrialsLog.map((r) => r.rt));
+      const highAcc = Math.round((congC.length / cong.length) * 100);
+      const lowAcc = Math.round((incongC.length / incong.length) * 100);
+      const accuracy = Math.round((allC.length / simonState.allTrialsLog.length) * 100);
+
+      saveAndShowStudentResults({
+        gameType: 'simon',
+        lowRT,
+        highRT,
+        avgRT,
+        benefitMs: lowRT - highRT,
+        lowAcc,
+        highAcc,
+        accuracy,
+        ies: calcIES(avgRT, accuracy),
+        trials: simonState.allTrialsLog
+      });
+    }
+
+    document.getElementById('btn-start-simon').addEventListener('click', startSimon);
+    document.getElementById('btn-simon-left').addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      handleSimonResponse('left');
+    });
+    document.getElementById('btn-simon-right').addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      handleSimonResponse('right');
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (appState.view !== 'student-game' || appState.studentGameMode !== 'simon' || !simonState.active) return;
+      const k = e.key.toLowerCase();
+      if (k === 'a' || e.key === 'ArrowLeft') {
+        e.preventDefault();
+        const btn = document.getElementById('btn-simon-left');
+        btn.classList.add('pressed');
+        setTimeout(() => btn.classList.remove('pressed'), 100);
+        handleSimonResponse('left');
+      } else if (k === 'l' || e.key === 'ArrowRight') {
+        e.preventDefault();
+        const btn = document.getElementById('btn-simon-right');
+        btn.classList.add('pressed');
+        setTimeout(() => btn.classList.remove('pressed'), 100);
+        handleSimonResponse('right');
+      }
+    });
+
+    /* =========================================================
+     * 11. BOOTSTRAP
+     * ========================================================= */
+    (async function boot() {
+      build6BurnerUI();
+      applyLanguage();
+      await initFirebase();
+
+      const params = new URLSearchParams(window.location.search);
+      const urlRoom = (params.get('room') || '').trim().toUpperCase();
+      if (urlRoom.length === 4) {
+        document.getElementById('input-room-code').value = urlRoom;
+        renderStudentGroupButtons();
+        showView('student-join');
+        document.getElementById('input-room-code').dispatchEvent(new Event('input'));
+      } else {
+        showView('landing');
+      }
+    })();
+  </script>
+</body>
+</html>
