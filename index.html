@@ -872,6 +872,18 @@
      * 1. FIREBASE INITIALIZATION & AUTH (Strict Rules 1, 2, 3)
      * ========================================================= */
     const appId = typeof __app_id !== 'undefined' ? __app_id : 'spatial-compat-lab';
+
+    // 👉【GitHub Pages 部署專用】請將您從 Firebase 取得的設定貼到下方大括號內：
+    const CUSTOM_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyCG39lXoPKiC4PkWn3lajooY9jhsi8bCJo",
+      authDomain: "spatial-compatibility.firebaseapp.com",
+      projectId: "spatial-compatibility",
+      storageBucket: "spatial-compatibility.firebasestorage.app",
+      messagingSenderId: "731480909845",
+      appId: "1:731480909845:web:0ff52a92a06f78cee5861c",
+      measurementId: "G-8VTRK68KZ3"
+    };
+
     let db = null;
     let auth = null;
     let currentUser = null;
@@ -879,11 +891,18 @@
 
     async function initFirebase() {
       try {
-        if (typeof __firebase_config === 'undefined' || !__firebase_config) {
+        let firebaseConfig = null;
+        if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+          firebaseConfig = JSON.parse(__firebase_config);
+        } else if (CUSTOM_FIREBASE_CONFIG.apiKey && CUSTOM_FIREBASE_CONFIG.projectId) {
+          firebaseConfig = CUSTOM_FIREBASE_CONFIG;
+        }
+
+        if (!firebaseConfig) {
           console.warn('Firebase config not found; running in local fallback mode.');
           return;
         }
-        const firebaseConfig = JSON.parse(__firebase_config);
+
         const app = initializeApp(firebaseConfig);
         db = getFirestore(app);
         auth = getAuth(app);
